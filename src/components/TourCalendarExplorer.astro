@@ -1,5 +1,5 @@
 ---
-import type { CalendarYearNode } from '../utils/tourCalendar';
+import type { CalendarYearNode, CalendarMonthNode } from '../utils/tourCalendar';
 import { formatTourDateRange, getStatusLabel } from '../utils/tourCalendar';
 import { getPackagePriceForMonth, getWhatsAppBookingUrl } from '../utils/pricing';
 import { Calendar, MapPin, Clock, Users, ArrowRight, Sparkles, Bell } from 'lucide-astro';
@@ -9,6 +9,7 @@ export interface Props {
 }
 
 const { calendar } = Astro.props;
+const allMonths: CalendarMonthNode[] = calendar.flatMap((y) => y.months);
 ---
 
 {calendar.length > 0 && (
@@ -17,197 +18,193 @@ const { calendar } = Astro.props;
       <div class="section-header text-center scroll-anim">
         <span class="badge badge-primary">Tour Calendar</span>
         <h2>Browse Tours by Year &amp; Month</h2>
-        <p>Plan ahead with our live departure calendar — explore upcoming &amp; coming soon tours</p>
+        <p>Select any month card below to view available departures, seasonal rates &amp; upcoming tours</p>
       </div>
 
-      <!-- Dynamic Year Tabs -->
-      <div class="year-tabs" role="tablist" aria-label="Select Tour Year">
-        {calendar.map((yearNode, yIdx) => (
+      <!-- Dynamic Year Filter Tabs -->
+      <div class="year-tabs" role="tablist" aria-label="Filter by Tour Year">
+        <button
+          type="button"
+          role="tab"
+          class="year-tab active"
+          data-year-filter="all"
+          aria-selected="true"
+        >
+          <span class="yt-year">All Upcoming</span>
+          <span class="yt-count">{allMonths.length} Months</span>
+        </button>
+        {calendar.map((yearNode) => (
           <button
             type="button"
             role="tab"
-            class={`year-tab ${yIdx === 0 ? 'active' : ''}`}
-            data-year-target={yearNode.year}
-            aria-selected={yIdx === 0 ? 'true' : 'false'}
+            class="year-tab"
+            data-year-filter={String(yearNode.year)}
+            aria-selected="false"
           >
             <span class="yt-year">{yearNode.year}</span>
             <span class="yt-count">
-              {yearNode.totalTours > 0
-                ? `${yearNode.totalTours} ${yearNode.totalTours === 1 ? 'Tour' : 'Tours'}`
-                : `${yearNode.months.length} ${yearNode.months.length === 1 ? 'Month' : 'Months'}`}
+              {yearNode.months.length} {yearNode.months.length === 1 ? 'Month' : 'Months'}
             </span>
           </button>
         ))}
       </div>
 
-      <!-- Year Panels -->
-      {calendar.map((yearNode, yIdx) => (
-        <div
-          class={`year-panel ${yIdx === 0 ? 'active' : ''}`}
-          data-year-panel={yearNode.year}
-        >
-          {yearNode.description && (
-            <p class="year-desc text-center">{yearNode.description}</p>
-          )}
-
-          <!-- Month Navigation Pills -->
-          <div class="month-pills" role="tablist" aria-label={`${yearNode.year} Months`}>
-            {yearNode.months.map((mNode, mIdx) => {
-              const statusClass = `status-${mNode.status}`;
-              const statusLabel = getStatusLabel(mNode.status);
-              return (
-                <button
-                  type="button"
-                  role="tab"
-                  class={`month-pill ${statusClass} ${mIdx === 0 ? 'active' : ''}`}
-                  data-month-target={mNode.key}
-                  aria-selected={mIdx === 0 ? 'true' : 'false'}
-                >
-                  <div class="mp-top">
-                    <span class="mp-name">{mNode.monthName}</span>
-                    {mNode.badgeText && <span class="mp-custom-badge">{mNode.badgeText}</span>}
-                  </div>
-                  <div class="mp-meta">
-                    <span class={`mp-status-dot ${statusClass}`}></span>
-                    <span class="mp-status-text">{statusLabel}</span>
-                    {mNode.tours.length > 0 && (
-                      <span class="mp-tour-count">• {mNode.tours.length}</span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <!-- Month Tour Listings -->
-          {yearNode.months.map((mNode, mIdx) => (
-            <div
-              class={`month-panel ${mIdx === 0 ? 'active' : ''}`}
-              data-month-panel={mNode.key}
+      <!-- Month Tile Cards Grid (Reference Style) -->
+      <div class="month-tile-grid" role="tablist" aria-label="Select Tour Month">
+        {allMonths.map((mNode, idx) => {
+          const statusClass = `status-${mNode.status}`;
+          const statusLabel = getStatusLabel(mNode.status);
+          return (
+            <button
+              type="button"
+              role="tab"
+              class={`month-tile-card ${statusClass} ${idx === 0 ? 'active' : ''}`}
+              data-month-target={mNode.key}
+              data-month-year={String(mNode.year)}
+              aria-selected={idx === 0 ? 'true' : 'false'}
             >
-              <div class="month-panel-header">
-                <div>
-                  <h3>
-                    {mNode.monthName} {mNode.year}
-                    <span class={`mp-header-badge status-${mNode.status}`}>
-                      {getStatusLabel(mNode.status)}
-                    </span>
-                  </h3>
-                  {mNode.description && <p class="mp-header-desc">{mNode.description}</p>}
-                </div>
-                <span class="mp-result-count">
-                  {mNode.tours.length} {mNode.tours.length === 1 ? 'Package' : 'Packages'} Scheduled
-                </span>
+              <img src="/images/icon.png" alt="Cholo Jai" class="mtc-logo" onerror="this.style.display='none'" />
+              <span class="mtc-month">{mNode.monthName.toUpperCase()}</span>
+              <span class="mtc-subtitle">{mNode.badgeText || 'Family Group Tour'}</span>
+              <span class="mtc-year">{mNode.year}</span>
+              <span class={`mtc-status ${statusClass}`}>
+                <span class={`mp-status-dot ${statusClass}`}></span>
+                {mNode.tours.length > 0 ? `${mNode.tours.length} Tours` : statusLabel}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <!-- Selected Month Tour Listings -->
+      <div class="month-panels-wrap" id="month-panels-wrap">
+        {allMonths.map((mNode, idx) => (
+          <div
+            class={`month-panel ${idx === 0 ? 'active' : ''}`}
+            data-month-panel={mNode.key}
+          >
+            <div class="month-panel-header">
+              <div>
+                <h3>
+                  {mNode.monthName} {mNode.year}
+                  <span class={`mp-header-badge status-${mNode.status}`}>
+                    {getStatusLabel(mNode.status)}
+                  </span>
+                </h3>
+                {mNode.description && <p class="mp-header-desc">{mNode.description}</p>}
               </div>
-
-              {mNode.tours.length > 0 ? (
-                <div class="calendar-tours-grid">
-                  {mNode.tours.map((pkg) => {
-                    const pricing = getPackagePriceForMonth(pkg, mNode.monthName);
-                    const dateRange = formatTourDateRange(pkg.startDate, pkg.endDate);
-                    const effectiveStatus =
-                      mNode.status === 'fully_booked' ? 'fully_booked' : pkg.bookingStatus || 'available';
-                    const statusLabel = getStatusLabel(effectiveStatus);
-                    const waUrl = getWhatsAppBookingUrl(
-                      pkg.title,
-                      `${mNode.monthName} ${mNode.year}`,
-                      pricing.formattedPrice
-                    );
-
-                    return (
-                      <article class="cal-tour-card">
-                        <div class="ctc-img-wrap">
-                          <img src={pkg.image} alt={pkg.title} loading="lazy" />
-                          <span class={`ctc-status status-${effectiveStatus}`}>
-                            {statusLabel}
-                          </span>
-                          <div class="ctc-price">
-                            <strong>{pricing.formattedPrice}</strong>
-                            <span>/ person</span>
-                          </div>
-                        </div>
-
-                        <div class="ctc-body">
-                          <div class="ctc-meta">
-                            <span class="ctc-pill">
-                              <MapPin size={13} /> {pkg.destination}
-                            </span>
-                            <span class="ctc-pill">
-                              <Clock size={13} /> {pkg.duration}
-                            </span>
-                          </div>
-
-                          <h4 class="ctc-title">{pkg.title}</h4>
-
-                          <div class="ctc-schedule-row">
-                            <span class="ctc-date">
-                              <Calendar size={13} />
-                              {dateRange || `${mNode.monthName} ${mNode.year}`}
-                            </span>
-                            {typeof pkg.availableSeats === 'number' && (
-                              <span class="ctc-seats">
-                                <Users size={13} />
-                                {pkg.availableSeats > 0
-                                  ? `${pkg.availableSeats} seats left`
-                                  : 'Waitlist only'}
-                              </span>
-                            )}
-                          </div>
-
-                          <p class="ctc-desc">{pkg.shortDescription}</p>
-
-                          <div class="ctc-actions">
-                            <a
-                              href={`/packages/${pkg.id}`}
-                              class="ctc-btn-details open-subtab-btn"
-                              data-id={pkg.id}
-                            >
-                              <span>See Details</span>
-                              <ArrowRight size={14} />
-                            </a>
-                            <a
-                              href={waUrl}
-                              target="_blank"
-                              rel="noopener"
-                              class={`ctc-btn-book ${effectiveStatus === 'fully_booked' ? 'is-waitlist' : ''}`}
-                            >
-                              {effectiveStatus === 'fully_booked' ? 'Enquire Waitlist' : 'Book Now'}
-                            </a>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div class="coming-soon-card">
-                  <div class="cs-icon">
-                    <Sparkles size={26} />
-                  </div>
-                  <h4>
-                    {mNode.monthName} {mNode.year} Tours — {getStatusLabel(mNode.status)}
-                  </h4>
-                  <p>
-                    {mNode.description ||
-                      `We are curating exciting group & family departures for ${mNode.monthName} ${mNode.year}. Register your interest now for early-bird rates and priority seat allocation!`}
-                  </p>
-                  <a
-                    href={`https://wa.me/919830905332?text=${encodeURIComponent(
-                      `Hi Cholo Jai! Please notify me when ${mNode.monthName} ${mNode.year} tour packages are announced.`
-                    )}`}
-                    target="_blank"
-                    rel="noopener"
-                    class="cs-notify-btn"
-                  >
-                    <Bell size={16} />
-                    <span>Notify Me / Early Enquiry on WhatsApp</span>
-                  </a>
-                </div>
-              )}
+              <span class="mp-result-count">
+                {mNode.tours.length} {mNode.tours.length === 1 ? 'Package' : 'Packages'} Scheduled
+              </span>
             </div>
-          ))}
-        </div>
-      ))}
+
+            {mNode.tours.length > 0 ? (
+              <div class="calendar-tours-grid">
+                {mNode.tours.map((pkg) => {
+                  const pricing = getPackagePriceForMonth(pkg, mNode.monthName);
+                  const dateRange = formatTourDateRange(pkg.startDate, pkg.endDate);
+                  const effectiveStatus =
+                    mNode.status === 'fully_booked' ? 'fully_booked' : pkg.bookingStatus || 'available';
+                  const statusLabel = getStatusLabel(effectiveStatus);
+                  const waUrl = getWhatsAppBookingUrl(
+                    pkg.title,
+                    `${mNode.monthName} ${mNode.year}`,
+                    pricing.formattedPrice
+                  );
+
+                  return (
+                    <article class="cal-tour-card">
+                      <div class="ctc-img-wrap">
+                        <img src={pkg.image} alt={pkg.title} loading="lazy" />
+                        <span class={`ctc-status status-${effectiveStatus}`}>
+                          {statusLabel}
+                        </span>
+                        <div class="ctc-price">
+                          <strong>{pricing.formattedPrice}</strong>
+                          <span>/ person</span>
+                        </div>
+                      </div>
+
+                      <div class="ctc-body">
+                        <div class="ctc-meta">
+                          <span class="ctc-pill">
+                            <MapPin size={13} /> {pkg.destination}
+                          </span>
+                          <span class="ctc-pill">
+                            <Clock size={13} /> {pkg.duration}
+                          </span>
+                        </div>
+
+                        <h4 class="ctc-title">{pkg.title}</h4>
+
+                        <div class="ctc-schedule-row">
+                          <span class="ctc-date">
+                            <Calendar size={13} />
+                            {dateRange || `${mNode.monthName} ${mNode.year}`}
+                          </span>
+                          {typeof pkg.availableSeats === 'number' && (
+                            <span class="ctc-seats">
+                              <Users size={13} />
+                              {pkg.availableSeats > 0
+                                ? `${pkg.availableSeats} seats left`
+                                : 'Waitlist only'}
+                            </span>
+                          )}
+                        </div>
+
+                        <p class="ctc-desc">{pkg.shortDescription}</p>
+
+                        <div class="ctc-actions">
+                          <a
+                            href={`/packages/${pkg.id}`}
+                            class="ctc-btn-details open-subtab-btn"
+                            data-id={pkg.id}
+                          >
+                            <span>See Details</span>
+                            <ArrowRight size={14} />
+                          </a>
+                          <a
+                            href={waUrl}
+                            target="_blank"
+                            rel="noopener"
+                            class={`ctc-btn-book ${effectiveStatus === 'fully_booked' ? 'is-waitlist' : ''}`}
+                          >
+                            {effectiveStatus === 'fully_booked' ? 'Sold Out / Enquire' : 'Book Now'}
+                          </a>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div class="coming-soon-card">
+                <div class="cs-icon">
+                  <Sparkles size={26} />
+                </div>
+                <h4>
+                  {mNode.monthName} {mNode.year} Tours — {getStatusLabel(mNode.status)}
+                </h4>
+                <p>
+                  {mNode.description ||
+                    `We are curating exciting group & family departures for ${mNode.monthName} ${mNode.year}. Register your interest now for early-bird rates and priority seat allocation!`}
+                </p>
+                <a
+                  href={`https://wa.me/919830905332?text=${encodeURIComponent(
+                    `Hi Cholo Jai! Please notify me when ${mNode.monthName} ${mNode.year} tour packages are announced.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener"
+                  class="cs-notify-btn"
+                >
+                  <Bell size={16} />
+                  <span>Notify Me / Early Enquiry on WhatsApp</span>
+                </a>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   </section>
 )}
@@ -218,36 +215,55 @@ const { calendar } = Astro.props;
     if (!section) return;
 
     const yearTabs = section.querySelectorAll<HTMLButtonElement>('.year-tab');
-    const yearPanels = section.querySelectorAll<HTMLElement>('.year-panel');
+    const monthCards = section.querySelectorAll<HTMLButtonElement>('.month-tile-card');
+    const monthPanels = section.querySelectorAll<HTMLElement>('.month-panel');
+    const panelsWrap = document.getElementById('month-panels-wrap');
+
+    function activateMonth(targetKey: string, shouldScroll = false) {
+      monthCards.forEach((c) => {
+        const isMatch = c.dataset.monthTarget === targetKey;
+        c.classList.toggle('active', isMatch);
+        c.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+      });
+      monthPanels.forEach((p) => {
+        p.classList.toggle('active', p.dataset.monthPanel === targetKey);
+      });
+      if (shouldScroll && panelsWrap) {
+        panelsWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
 
     yearTabs.forEach((tab) => {
       tab.addEventListener('click', () => {
-        const targetYear = tab.dataset.yearTarget;
+        const filterYear = tab.dataset.yearFilter || 'all';
         yearTabs.forEach((t) => {
           t.classList.toggle('active', t === tab);
           t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
         });
-        yearPanels.forEach((p) => {
-          p.classList.toggle('active', p.dataset.yearPanel === targetYear);
+
+        let firstVisibleKey: string | null = null;
+        let currentActiveStillVisible = false;
+
+        monthCards.forEach((card) => {
+          const cardYear = card.dataset.monthYear || '';
+          const show = filterYear === 'all' || cardYear === filterYear;
+          card.style.display = show ? 'flex' : 'none';
+          if (show) {
+            if (!firstVisibleKey) firstVisibleKey = card.dataset.monthTarget || null;
+            if (card.classList.contains('active')) currentActiveStillVisible = true;
+          }
         });
+
+        if (!currentActiveStillVisible && firstVisibleKey) {
+          activateMonth(firstVisibleKey, false);
+        }
       });
     });
 
-    yearPanels.forEach((panel) => {
-      const monthPills = panel.querySelectorAll<HTMLButtonElement>('.month-pill');
-      const monthPanels = panel.querySelectorAll<HTMLElement>('.month-panel');
-
-      monthPills.forEach((pill) => {
-        pill.addEventListener('click', () => {
-          const targetMonth = pill.dataset.monthTarget;
-          monthPills.forEach((m) => {
-            m.classList.toggle('active', m === pill);
-            m.setAttribute('aria-selected', m === pill ? 'true' : 'false');
-          });
-          monthPanels.forEach((mp) => {
-            mp.classList.toggle('active', mp.dataset.monthPanel === targetMonth);
-          });
-        });
+    monthCards.forEach((card) => {
+      card.addEventListener('click', () => {
+        const target = card.dataset.monthTarget;
+        if (target) activateMonth(target, true);
       });
     });
   }
@@ -258,16 +274,16 @@ const { calendar } = Astro.props;
 
 <style>
   .calendar-section {
-    background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+    background: #f8fafc;
     border-top: 1px solid #e2e8f0;
     border-bottom: 1px solid #e2e8f0;
   }
 
-  /* Year Tabs */
+  /* Year Filter Tabs */
   .year-tabs {
     display: flex;
     justify-content: center;
-    gap: 12px;
+    gap: 10px;
     flex-wrap: wrap;
     margin-bottom: 28px;
   }
@@ -275,15 +291,15 @@ const { calendar } = Astro.props;
   .year-tab {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 12px 24px;
+    gap: 8px;
+    padding: 10px 20px;
     border-radius: 999px;
-    border: 2px solid #e2e8f0;
+    border: 1.5px solid #cbd5e1;
     background: #ffffff;
     color: var(--c-primary);
     font-family: var(--f-heading);
     font-weight: 700;
-    font-size: 1.05rem;
+    font-size: 0.95rem;
     cursor: pointer;
     transition: var(--transition);
     box-shadow: var(--shadow-sm);
@@ -298,13 +314,13 @@ const { calendar } = Astro.props;
     background: var(--c-primary);
     border-color: var(--c-primary);
     color: #ffffff;
-    box-shadow: 0 8px 20px rgba(0, 59, 115, 0.25);
+    box-shadow: 0 8px 20px rgba(0, 59, 115, 0.22);
   }
 
   .yt-count {
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    padding: 3px 10px;
+    padding: 2px 9px;
     border-radius: 999px;
     background: rgba(0, 59, 115, 0.08);
     color: var(--c-primary);
@@ -315,89 +331,88 @@ const { calendar } = Astro.props;
     color: #ffffff;
   }
 
-  .year-panel {
-    display: none;
+  /* Month Tile Card Grid (Matching Reference Layout) */
+  .month-tile-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 36px;
   }
 
-  .year-panel.active {
-    display: block;
-    animation: fadeInCal 0.25s ease;
-  }
-
-  .year-desc {
-    color: var(--c-text-muted);
-    margin-bottom: 20px;
-    font-size: 0.96rem;
-  }
-
-  /* Month Pills */
-  .month-pills {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px;
-    margin-bottom: 30px;
-  }
-
-  .month-pill {
+  .month-tile-card {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-    min-width: 132px;
-    padding: 10px 16px;
-    border-radius: 12px;
-    border: 1.5px solid #e2e8f0;
-    background: #ffffff;
-    cursor: pointer;
-    transition: var(--transition);
-    text-align: left;
-  }
-
-  .month-pill:hover {
-    border-color: var(--c-accent);
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-sm);
-  }
-
-  .month-pill.active {
-    border-color: var(--c-accent);
-    background: #fff7ed;
-    box-shadow: 0 6px 16px rgba(242, 100, 25, 0.14);
-  }
-
-  .mp-top {
-    display: flex;
     align-items: center;
-    gap: 6px;
-    width: 100%;
-    justify-content: space-between;
+    justify-content: center;
+    text-align: center;
+    padding: 22px 12px 18px;
+    border-radius: 16px;
+    background: #ffffff;
+    border: 2px solid #e2e8f0;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    cursor: pointer;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
   }
 
-  .mp-name {
+  .month-tile-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--c-accent);
+    box-shadow: 0 12px 24px rgba(0, 59, 115, 0.12);
+  }
+
+  .month-tile-card.active {
+    border-color: var(--c-accent);
+    background: linear-gradient(180deg, #ffffff 0%, #fff7ed 100%);
+    box-shadow: 0 12px 26px rgba(242, 100, 25, 0.18);
+  }
+
+  .mtc-logo {
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+    margin-bottom: 10px;
+  }
+
+  .mtc-month {
     font-family: var(--f-heading);
+    font-weight: 800;
+    font-size: 1.15rem;
+    letter-spacing: 0.03em;
+    color: #b91c1c;
+    line-height: 1.15;
+    margin-bottom: 4px;
+  }
+
+  .mtc-subtitle {
+    font-size: 0.8rem;
     font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 2px;
+  }
+
+  .mtc-year {
+    font-family: var(--f-heading);
+    font-weight: 800;
     font-size: 0.95rem;
     color: var(--c-primary);
+    margin-bottom: 8px;
   }
 
-  .mp-custom-badge {
-    font-size: 0.65rem;
-    font-weight: 700;
-    background: #fef3c7;
-    color: #b45309;
-    padding: 2px 6px;
-    border-radius: 999px;
-  }
-
-  .mp-meta {
-    display: flex;
+  .mtc-status {
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-size: 0.76rem;
-    color: var(--c-text-muted);
-    font-weight: 500;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #475569;
   }
+
+  .mtc-status.status-available { background: #dcfce7; color: #166534; }
+  .mtc-status.status-coming_soon { background: #fef3c7; color: #92400e; }
+  .mtc-status.status-fully_booked { background: #fee2e2; color: #991b1b; }
 
   .mp-status-dot {
     width: 7px;
@@ -409,6 +424,15 @@ const { calendar } = Astro.props;
   .mp-status-dot.status-available { background: #16a34a; }
   .mp-status-dot.status-coming_soon { background: #d97706; }
   .mp-status-dot.status-fully_booked { background: #dc2626; }
+
+  /* Month Panels */
+  .month-panels-wrap {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: var(--shadow-sm);
+  }
 
   .month-panel {
     display: none;
@@ -720,9 +744,18 @@ const { calendar } = Astro.props;
     to { opacity: 1; transform: translateY(0); }
   }
 
+  @media (max-width: 1180px) {
+    .month-tile-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
   @media (max-width: 1024px) {
     .calendar-tours-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .month-tile-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
@@ -730,8 +763,12 @@ const { calendar } = Astro.props;
     .calendar-tours-grid {
       grid-template-columns: 1fr;
     }
-    .month-pill {
-      min-width: calc(50% - 6px);
+    .month-tile-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .month-panels-wrap {
+      padding: 18px;
     }
   }
 </style>

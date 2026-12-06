@@ -251,6 +251,46 @@ export function buildTourCalendar(
     .filter((yNode) => yNode.months.length > 0)
     .sort((a, b) => a.year - b.year);
 
+  // 5. If no Tour Years / Tour Months have been configured in Sanity yet,
+  // dynamically generate the upcoming 7 months from `now` using existing active packages
+  // so the Year & Month card grid is immediately usable.
+  if (sortedYears.length === 0 && tourYears.length === 0 && tourMonths.length === 0 && packages.length > 0) {
+    const activePackages = sortToursChronologically(packages.filter((p) => p.bookingStatus !== 'hidden'));
+    const fallbackYearMap = new Map<number, CalendarYearNode>();
+
+    for (let offset = 0; offset < 7; offset++) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
+      const yr = d.getUTCFullYear();
+      const mNum = d.getUTCMonth() + 1;
+      const mName = getMonthNameFromNumber(mNum);
+      const key = `${yr}-${String(mNum).padStart(2, '0')}`;
+
+      let yNode = fallbackYearMap.get(yr);
+      if (!yNode) {
+        yNode = { year: yr, months: [], totalTours: 0 };
+        fallbackYearMap.set(yr, yNode);
+      }
+
+      // Include packages that have seasonalPricing for this month, or all active packages if none specify seasonalPricing
+      const monthTours = activePackages.filter(
+        (pkg) => !pkg.seasonalPricing || typeof pkg.seasonalPricing[mName] === 'number'
+      );
+
+      yNode.months.push({
+        key,
+        year: yr,
+        monthNumber: mNum,
+        monthName: mName,
+        shortMonth: mName.slice(0, 3),
+        status: monthTours.length > 0 ? 'available' : 'coming_soon',
+        tours: monthTours,
+      });
+      yNode.totalTours += monthTours.length;
+    }
+
+    return Array.from(fallbackYearMap.values()).sort((a, b) => a.year - b.year);
+  }
+
   return sortedYears;
 }
 
