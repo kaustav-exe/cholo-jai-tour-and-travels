@@ -212,12 +212,6 @@ const schemaData = {
     </div>
   </div>
 
-  <!-- Explore by Destination -->
-  <DestinationSearchExplorer packages={allPackages} destinations={destinations} />
-
-  <!-- Browse by Year & Month -->
-  <TourCalendarExplorer calendar={tourCalendar} />
-
   <!-- Popular Destinations -->
   <section class="section" id="destinations">
     <div class="dest-header container">
@@ -248,6 +242,12 @@ const schemaData = {
       </div>
     </div>
   </section>
+
+  <!-- Explore by Destination -->
+  <DestinationSearchExplorer packages={allPackages} destinations={destinations} />
+
+  <!-- Browse by Year & Month -->
+  <TourCalendarExplorer calendar={tourCalendar} />
 
   <!-- Featured Tours — Top 4 Upcoming Departures -->
   <section class="section bg-light" id="featured-tours">

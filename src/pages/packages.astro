@@ -1,8 +1,10 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PackageCard from '../components/PackageCard.astro';
+import TourCalendarExplorer from '../components/TourCalendarExplorer.astro';
 import { ContentService } from '../services/content/contentService';
 import {
+  buildTourCalendar,
   getDestinationSuggestions,
   getPackageSearchText,
   sortToursChronologically,
@@ -11,10 +13,14 @@ import {
 } from '../utils/tourCalendar';
 import { Search, Filter, Calendar } from 'lucide-astro';
 
-const [rawPackages, destinations] = await Promise.all([
+const [rawPackages, destinations, tourYears, tourMonths] = await Promise.all([
   ContentService.getAllPackages(),
   ContentService.getDestinations(),
+  ContentService.getTourYears(),
+  ContentService.getTourMonths(),
 ]);
+
+const tourCalendar = buildTourCalendar(tourYears, tourMonths, rawPackages);
 
 const packages = sortToursChronologically(rawPackages.filter((p) => !isPastTour(p)));
 const destinationOptions = getDestinationSuggestions(destinations, packages);
@@ -30,6 +36,9 @@ const availableYears = Array.from(
       <p>Discover our wide range of premium travel experiences.</p>
     </div>
   </section>
+
+  <!-- Browse by Year & Month -->
+  <TourCalendarExplorer calendar={tourCalendar} />
 
   <section class="section">
     <div class="container">
