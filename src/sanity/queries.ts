@@ -8,12 +8,36 @@ export const siteSettingsQuery = `*[_type == "siteSettings"][0] {
   aboutSummary
 }`;
 
-export const allPackagesQuery = `*[_type == "tourPackage" && isAvailable != false] | order(featured desc, sortOrder asc, _createdAt desc) {
+export const allPackagesQuery = `*[_type == "tourPackage" && isAvailable != false && bookingStatus != "hidden"] | order(featured desc, sortOrder asc, _createdAt desc) {
   _id,
   title,
   "slug": coalesce(slug.current, packageId),
   packageId,
   destination,
+  "destinationRef": destinationRef-> {
+    "id": _id,
+    name,
+    "slug": slug.current,
+    region,
+    searchKeywords
+  },
+  "yearRef": yearRef-> {
+    _id,
+    year,
+    isActive
+  },
+  "monthRef": monthRef-> {
+    _id,
+    monthNumber,
+    status,
+    isVisible,
+    "year": yearRef->year
+  },
+  startDate,
+  endDate,
+  availableSeats,
+  bookingStatus,
+  searchKeywords,
   duration,
   price,
   originalPrice,
@@ -44,6 +68,30 @@ export const packageByIdQuery = `*[_type == "tourPackage" && (slug.current == $i
   "slug": coalesce(slug.current, packageId),
   packageId,
   destination,
+  "destinationRef": destinationRef-> {
+    "id": _id,
+    name,
+    "slug": slug.current,
+    region,
+    searchKeywords
+  },
+  "yearRef": yearRef-> {
+    _id,
+    year,
+    isActive
+  },
+  "monthRef": monthRef-> {
+    _id,
+    monthNumber,
+    status,
+    isVisible,
+    "year": yearRef->year
+  },
+  startDate,
+  endDate,
+  availableSeats,
+  bookingStatus,
+  searchKeywords,
   duration,
   price,
   originalPrice,
@@ -186,4 +234,38 @@ export const faqsQuery = `*[_type == "faq"] | order(sortOrder asc) {
   question,
   answer,
   category
+}`;
+
+export const tourYearsQuery = `*[_type == "tourYear" && isActive != false] | order(year asc) {
+  _id,
+  year,
+  title,
+  isActive,
+  description
+}`;
+
+export const tourMonthsQuery = `*[_type == "tourMonth" && isVisible != false && status != "hidden"] | order(yearRef->year asc, monthNumber asc) {
+  _id,
+  monthNumber,
+  status,
+  isVisible,
+  badgeText,
+  description,
+  "yearId": yearRef->_id,
+  "year": yearRef->year,
+  "yearActive": yearRef->isActive
+}`;
+
+export const destinationsQuery = `*[_type == "destination" && isActive != false] | order(sortOrder asc, name asc) {
+  _id,
+  name,
+  "slug": slug.current,
+  region,
+  tagline,
+  description,
+  "coverImage": coverImage.asset->url,
+  bestTimeToVisit,
+  topAttractions,
+  featured,
+  searchKeywords
 }`;

@@ -1,0 +1,286 @@
+import type { TourPackage, TourBookingStatus } from '../data/packages';
+import type {
+  TourYearItem,
+  TourMonthItem,
+  DestinationItem,
+  MonthStatus,
+} from '../services/content/contentService';
+import { MONTH_NAMES, type MonthName } from './pricing';
+
+export interface CalendarMonthNode {
+  key: string; // e.g. "2027-01"
+  year: number;
+  monthNumber: number; // 1..12
+  monthName: MonthName;
+  shortMonth: string;
+  status: MonthStatus;
+  badgeText?: string;
+  description?: string;
+  tours: TourPackage[];
+}
+
+export interface CalendarYearNode {
+  year: number;
+  title?: string;
+  description?: string;
+  months: CalendarMonthNode[];
+  totalTours: number;
+}
+
+export interface DestinationSearchGroup {
+  year: number;
+  months: Array<{
+    monthNumber: number;
+    monthName: MonthName;
+    tours: TourPackage[];
+  }>;
+}
+
+export function getMonthNameFromNumber(monthNumber: number): MonthName {
+  return MONTH_NAMES[Math.max(0, Math.min(11, monthNumber - 1))] || 'January';
+}
+
+export function formatTourDateRange(startDate?: string, endDate?: string): string | null {
+  if (!startDate) return null;
+  const start = new Date(startDate);
+  if (Number.isNaN(start.getTime())) return null;
+
+  const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' };
+  const startStr = start.toLocaleDateString('en-IN', opts);
+
+  if (endDate) {
+    const end = new Date(endDate);
+    if (!Number.isNaN(end.getTime())) {
+      const endStr = end.toLocaleDateString('en-IN', opts);
+      return `${startStr} – ${endStr}`;
+    }
+  }
+  return startStr;
+}
+
+/**
+ * Returns true if a scheduled tour or year-month is strictly in the past.
+ */
+export function isPastYearMonth(year: number, monthNumber: number, now: Date = new Date()): boolean {
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth() + 1;
+  return year < currentYear || (year === currentYear && monthNumber < currentMonth);
+}
+
+export function isPastTour(pkg: TourPackage, now: Date = new Date()): boolean {
+  if (pkg.bookingStatus === 'hidden') return true;
+  const todayIso = now.toISOString().slice(0, 10);
+  if (pkg.endDate && pkg.endDate < todayIso) return true;
+  if (!pkg.endDate && pkg.startDate && pkg.startDate < todayIso) return true;
+  if (pkg.travelYear && pkg.travelMonth && isPastYearMonth(pkg.travelYear, pkg.travelMonth, now)) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Sort tours chronologically by startDate, then travelYear/travelMonth, then featured & title.
+ */
+export function sortToursChronologically(tours: TourPackage[]): TourPackage[] {
+  return [...tours].sort((a, b) => {
+    const yearA = a.travelYear ?? 9999;
+    const yearB = b.travelYear ?? 9999;
+    if (yearA !== yearB) return yearA - yearB;
+
+    const monthA = a.travelMonth ?? 99;
+    const monthB = b.travelMonth ?? 99;
+    if (monthA !== monthB) return monthA - monthB;
+
+    if (a.startDate && b.startDate && a.startDate !== b.startDate) {
+      return a.startDate.localeCompare(b.startDate);
+    }
+    if (a.startDate && !b.startDate) return -1;
+    if (!a.startDate && b.startDate) return 1;
+
+    if ((b.featured ? 1 : 0) !== (a.featured ? 1 : 0)) {
+      return (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
+    }
+    return a.title.localeCompare(b.title);
+  });
+}
+
+/**
+ * Builds the dynamic Year -> Month -> Tours tree from Sanity data.
+ * - Never hardcodes years or months.
+ * - Empty months are only included if explicitly configured in Sanity `tourMonth`.
+ * - Hidden years/months and past months/tours are excluded.
+ */
+export function buildTourCalendar(
+  tourYears: TourYearItem[],
+  tourMonths: TourMonthItem[],
+  packages: TourPackage[],
+  now: Date = new Date()
+): CalendarYearNode[] {
+  const yearMap = new Map<number, CalendarYearNode>();
+
+  const ensureYear = (year: number, meta?: Partial<TourYearItem>): CalendarYearNode => {
+    let node = yearMap.get(year);
+    if (!node) {
+      node = {
+        year,
+        title: meta?.title,
+        description: meta?.description,
+        months: [],
+        totalTours: 0,
+      };
+      yearMap.set(year, node);
+    } else if (meta) {
+      node.title = node.title || meta.title;
+      node.description = node.description || meta.description;
+    }
+    return node;
+  };
+
+  // 1. Register explicitly configured active years
+  for (const y of tourYears) {
+    if (y.isActive !== false && y.year >= now.getFullYear()) {
+      ensureYear(y.year, y);
+    }
+  }
+
+  // Track configured months by "YYYY-MM"
+  const monthMap = new Map<string, CalendarMonthNode>();
+
+  // 2. Register explicitly configured visible months (including Coming Soon with 0 tours)
+  for (const m of tourMonths) {
+    if (!m.isVisible || m.status === 'hidden') continue;
+    if (isPastYearMonth(m.year, m.monthNumber, now)) continue;
+
+    const yearNode = ensureYear(m.year);
+    const key = `${m.year}-${String(m.monthNumber).padStart(2, '0')}`;
+    const monthName = getMonthNameFromNumber(m.monthNumber);
+
+    const monthNode: CalendarMonthNode = {
+      key,
+      year: m.year,
+      monthNumber: m.monthNumber,
+      monthName,
+      shortMonth: monthName.slice(0, 3),
+      status: m.status,
+      badgeText: m.badgeText,
+      description: m.description,
+      tours: [],
+    };
+
+    monthMap.set(key, monthNode);
+    yearNode.months.push(monthNode);
+  }
+
+  // 3. Assign upcoming scheduled tours to their Year & Month automatically
+  for (const pkg of packages) {
+    if (isPastTour(pkg, now)) continue;
+    if (!pkg.travelYear || !pkg.travelMonth) continue;
+
+    // If the package references a month whose Sanity status was hidden, skip
+    if (pkg.monthStatus === 'hidden') continue;
+
+    const key = `${pkg.travelYear}-${String(pkg.travelMonth).padStart(2, '0')}`;
+    let monthNode = monthMap.get(key);
+
+    // If a tour was scheduled via startDate or yearRef/monthRef without an explicit tourMonth record
+    if (!monthNode) {
+      const yearNode = ensureYear(pkg.travelYear);
+      const monthName = getMonthNameFromNumber(pkg.travelMonth);
+      monthNode = {
+        key,
+        year: pkg.travelYear,
+        monthNumber: pkg.travelMonth,
+        monthName,
+        shortMonth: monthName.slice(0, 3),
+        status: 'available',
+        tours: [],
+      };
+      monthMap.set(key, monthNode);
+      yearNode.months.push(monthNode);
+    }
+
+    monthNode.tours.push(pkg);
+  }
+
+  // 4. Sort years ascending, months ascending, tours chronologically
+  const sortedYears = Array.from(yearMap.values())
+    .map((yNode) => {
+      yNode.months = yNode.months
+        .filter((m) => m.tours.length > 0 || m.status === 'coming_soon' || m.status === 'available' || m.status === 'fully_booked')
+        .sort((a, b) => a.monthNumber - b.monthNumber)
+        .map((m) => ({
+          ...m,
+          tours: sortToursChronologically(m.tours),
+        }));
+
+      yNode.totalTours = yNode.months.reduce((sum, m) => sum + m.tours.length, 0);
+      return yNode;
+    })
+    .filter((yNode) => yNode.months.length > 0)
+    .sort((a, b) => a.year - b.year);
+
+  return sortedYears;
+}
+
+/**
+ * Builds searchable text for a package (destination, region, title, keywords, highlights).
+ */
+export function getPackageSearchText(pkg: TourPackage): string {
+  const parts = [
+    pkg.destination,
+    pkg.destinationRef?.name,
+    pkg.destinationRef?.region,
+    ...(pkg.destinationRef?.searchKeywords || []),
+    pkg.title,
+    pkg.shortDescription,
+    ...(pkg.searchKeywords || []),
+    ...(pkg.highlights || []),
+  ];
+  return parts.filter(Boolean).join(' ').toLowerCase();
+}
+
+/**
+ * Collects unique destination suggestion chips from Sanity destinations + packages.
+ */
+export function getDestinationSuggestions(
+  destinations: DestinationItem[],
+  packages: TourPackage[]
+): string[] {
+  const seen = new Map<string, string>();
+
+  for (const d of destinations) {
+    if (d.name) {
+      seen.set(d.name.toLowerCase().trim(), d.name.trim());
+    }
+  }
+
+  for (const pkg of packages) {
+    const raw = pkg.destinationRef?.name || pkg.destination;
+    if (!raw) continue;
+    // Extract primary place name before comma (e.g., "Andaman Islands, India" -> "Andaman Islands")
+    const primary = raw.split(',')[0].trim();
+    if (primary && !seen.has(primary.toLowerCase())) {
+      seen.set(primary.toLowerCase(), primary);
+    }
+  }
+
+  return Array.from(seen.values());
+}
+
+/**
+ * Human-readable label for booking status
+ */
+export function getStatusLabel(status?: TourBookingStatus | MonthStatus): string {
+  switch (status) {
+    case 'coming_soon':
+      return 'Coming Soon';
+    case 'fully_booked':
+      return 'Sold Out';
+    case 'filling_fast':
+      return 'Fast Booking';
+    case 'hidden':
+      return 'Hidden';
+    default:
+      return 'Booking Available';
+  }
+}

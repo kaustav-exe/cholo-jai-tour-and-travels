@@ -4,10 +4,11 @@ export default {
   type: 'document',
   groups: [
     { name: 'overview', title: '1. Overview & Pricing', default: true },
-    { name: 'itinerary', title: '2. Day-by-Day Itinerary' },
-    { name: 'inclusions', title: '3. Inclusions & Transport' },
-    { name: 'media', title: '4. Photos & Media' },
-    { name: 'seasonal', title: '5. Monthly Rates' },
+    { name: 'schedule', title: '2. Schedule & Calendar' },
+    { name: 'itinerary', title: '3. Day-by-Day Itinerary' },
+    { name: 'inclusions', title: '4. Inclusions & Transport' },
+    { name: 'media', title: '5. Photos & Media' },
+    { name: 'seasonal', title: '6. Monthly Rates' },
   ],
   fields: [
     {
@@ -41,6 +42,86 @@ export default {
       type: 'string',
       group: 'overview',
       validation: (Rule: any) => Rule.required(),
+    },
+    {
+      name: 'destinationRef',
+      title: 'Linked Destination (for Destination Search & Filtering)',
+      type: 'reference',
+      to: [{ type: 'destination' }],
+      group: 'schedule',
+      description: 'Link this tour to a Destination record so it appears in Destination-wise discovery.',
+    },
+    {
+      name: 'yearRef',
+      title: 'Travel Year',
+      type: 'reference',
+      to: [{ type: 'tourYear' }],
+      group: 'schedule',
+      description: 'Select the scheduled travel year (e.g. 2027, 2028).',
+    },
+    {
+      name: 'monthRef',
+      title: 'Travel Month',
+      type: 'reference',
+      to: [{ type: 'tourMonth' }],
+      group: 'schedule',
+      description: 'Select the scheduled travel month. Tours are automatically sorted chronologically.',
+      options: {
+        filter: ({ document }: any) => {
+          if (document?.yearRef?._ref) {
+            return {
+              filter: 'yearRef._ref == $yearId',
+              params: { yearId: document.yearRef._ref },
+            };
+          }
+          return {};
+        },
+      },
+    },
+    {
+      name: 'startDate',
+      title: 'Departure / Start Date',
+      type: 'date',
+      group: 'schedule',
+      description: 'Exact departure date (used for chronological sorting within the month).',
+    },
+    {
+      name: 'endDate',
+      title: 'Return / End Date',
+      type: 'date',
+      group: 'schedule',
+      description: 'Optional return date.',
+    },
+    {
+      name: 'availableSeats',
+      title: 'Available Seats (Optional)',
+      type: 'number',
+      group: 'schedule',
+      description: 'Leave empty if unlimited / on-request.',
+      validation: (Rule: any) => Rule.min(0).integer(),
+    },
+    {
+      name: 'bookingStatus',
+      title: 'Tour Booking Status',
+      type: 'string',
+      group: 'schedule',
+      options: {
+        list: [
+          { title: 'Booking Available', value: 'available' },
+          { title: 'Fast Booking (Filling Fast)', value: 'filling_fast' },
+          { title: 'Sold Out', value: 'fully_booked' },
+        ],
+        layout: 'radio',
+      },
+      initialValue: 'available',
+    },
+    {
+      name: 'searchKeywords',
+      title: 'Search Keywords (Places, Highlights, Tags)',
+      type: 'array',
+      group: 'schedule',
+      of: [{ type: 'string' }],
+      description: 'Extra place names or keywords (e.g. Havelock, Gulmarg, Snowfall, Puja Special) for destination search.',
     },
     {
       name: 'duration',
@@ -236,6 +317,13 @@ export default {
       title: 'Pricing Footnote / Important Advisory',
       type: 'string',
       group: 'seasonal',
+    },
+    {
+      name: 'importantNotes',
+      title: 'Important Notes / Tour Advisory (List)',
+      type: 'array',
+      group: 'inclusions',
+      of: [{ type: 'string' }],
     },
   ],
   preview: {

@@ -1,15 +1,24 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import HeroSlider from '../components/HeroSlider.astro';
-import IntroVideo from '../components/IntroVideo.astro';
 import PackageCard from '../components/PackageCard.astro';
 import FacebookReels from '../components/FacebookReels.astro';
+import TourCalendarExplorer from '../components/TourCalendarExplorer.astro';
+import DestinationSearchExplorer from '../components/DestinationSearchExplorer.astro';
 import { ContentService } from '../services/content/contentService';
+import { buildTourCalendar } from '../utils/tourCalendar';
 import { getPackagePriceForMonth, getCurrentMonthName, getWhatsAppBookingUrl } from '../utils/pricing';
 import { Shield, Award, Map, Users, ArrowRight, Calendar, Sparkles } from 'lucide-astro';
 
-const allPackages = await ContentService.getAllPackages();
-const siteSettings = await ContentService.getSiteSettings();
+const [allPackages, siteSettings, tourYears, tourMonths, destinations] = await Promise.all([
+  ContentService.getAllPackages(),
+  ContentService.getSiteSettings(),
+  ContentService.getTourYears(),
+  ContentService.getTourMonths(),
+  ContentService.getDestinations(),
+]);
+
+const tourCalendar = buildTourCalendar(tourYears, tourMonths, allPackages);
 const aboutData = siteSettings.aboutSummary || {
   stats: [
     { label: "Happy Customers", value: "10k+" },
@@ -56,7 +65,6 @@ const schemaData = {
 ---
 
 <BaseLayout>
-  <IntroVideo />
   <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
 
   <!-- Hero Slider -->
@@ -109,21 +117,9 @@ const schemaData = {
             <label for="bf-dest">Destination *</label>
             <select id="bf-dest" name="destination" required>
               <option value="">Select destination</option>
-              <option>Tropical Andaman (Flight Included)</option>
-              <option>Enchanting Kashmir Winter &amp; Snow Tour</option>
-              <option>North Sikkim &amp; Gangtok Tour</option>
-              <option>Shimla – Kullu – Manali</option>
-              <option>Majestic Rajasthan Royal Tour</option>
-              <option>Kerala &amp; Kanyakumari Grand Tour</option>
-              <option>Vizag &amp; Araku Valley Tour</option>
-              <option>Meghalaya, Shillong, Dawki &amp; Cherrapunji</option>
-              <option>Arunachal &amp; Kaziranga Snowfall Expedition</option>
-              <option>Haridwar – Mussoorie – Dehradun</option>
-              <option>Char Dham &amp; Do Dham Yatra</option>
-              <option>Ayodhya – Varanasi – Kashi – Prayagraj</option>
-              <option>Puri Seaside &amp; Heritage Tour</option>
-              <option>Lahaul &amp; Spiti Valley Circuit</option>
-              <option>Nepal Himalayan Tour</option>
+              {allPackages.map((p) => (
+                <option value={p.title}>{p.title} ({p.destination})</option>
+              ))}
               <option>Other / Customized Tour</option>
             </select>
           </div>
@@ -156,6 +152,12 @@ const schemaData = {
       </form>
     </div>
   </div>
+
+  <!-- Explore by Destination -->
+  <DestinationSearchExplorer packages={allPackages} destinations={destinations} />
+
+  <!-- Browse by Year & Month -->
+  <TourCalendarExplorer calendar={tourCalendar} />
 
   <!-- Popular Destinations -->
   <section class="section" id="destinations">

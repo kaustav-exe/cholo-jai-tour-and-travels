@@ -1,15 +1,27 @@
 ---
 import type { TourPackage } from '../data/packages';
-import { MapPin, Clock, Star, Calendar, ArrowRight, Tag } from 'lucide-astro';
+import { MapPin, Clock, Star, Calendar, ArrowRight, Tag, Users } from 'lucide-astro';
 import { getPackagePriceForMonth, getWhatsAppBookingUrl } from '../utils/pricing';
+import { formatTourDateRange, getMonthNameFromNumber, getStatusLabel } from '../utils/tourCalendar';
 
 export interface Props {
   pkg: TourPackage;
 }
 
 const { pkg } = Astro.props;
-const pricing = getPackagePriceForMonth(pkg);
-const waUrl = getWhatsAppBookingUrl(pkg.title, pricing.monthName, pricing.formattedPrice);
+const scheduledMonthName = pkg.travelMonth ? getMonthNameFromNumber(pkg.travelMonth) : undefined;
+const pricing = getPackagePriceForMonth(pkg, scheduledMonthName);
+const dateRange = formatTourDateRange(pkg.startDate, pkg.endDate);
+const scheduleLabel =
+  dateRange ||
+  (scheduledMonthName && pkg.travelYear ? `${scheduledMonthName} ${pkg.travelYear}` : `${pricing.monthName} Fare`);
+const effectiveStatus = pkg.bookingStatus || 'available';
+const showStatusBadge = effectiveStatus !== 'available';
+const waUrl = getWhatsAppBookingUrl(
+  pkg.title,
+  scheduledMonthName && pkg.travelYear ? `${scheduledMonthName} ${pkg.travelYear}` : pricing.monthName,
+  pricing.formattedPrice
+);
 ---
 
 <article class="package-card" data-package-id={pkg.id}>
@@ -25,9 +37,14 @@ const waUrl = getWhatsAppBookingUrl(pkg.title, pricing.monthName, pricing.format
         <span>{pkg.rating}</span>
       </div>
     )}
+    {showStatusBadge && (
+      <div class={`card-status-tag status-${effectiveStatus}`}>
+        {getStatusLabel(effectiveStatus)}
+      </div>
+    )}
     <div class="card-date-tag">
       <Calendar size={11} class="date-icon" />
-      <span>{pricing.monthName} Fare</span>
+      <span>{scheduleLabel}</span>
     </div>
   </div>
   
@@ -40,6 +57,12 @@ const waUrl = getWhatsAppBookingUrl(pkg.title, pricing.monthName, pricing.format
     <h3 class="card-title">{pkg.title}</h3>
     <p class="card-description">{pkg.shortDescription}</p>
 
+    {typeof pkg.availableSeats === 'number' && (
+      <div class="card-seats-note">
+        <Users size={12} />
+        <span>{pkg.availableSeats > 0 ? `${pkg.availableSeats} seats available` : 'Waitlist only'}</span>
+      </div>
+    )}
     {pkg.seasonalPricing && (
       <div class="card-seasonal-note">
         <Tag size={12} class="tag-icon" />
@@ -153,6 +176,34 @@ const waUrl = getWhatsAppBookingUrl(pkg.title, pricing.monthName, pricing.format
     align-items: center;
     gap: 4px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  }
+
+  .card-status-tag {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+
+  .card-status-tag.status-fully_booked { background: #dc2626; }
+  .card-status-tag.status-filling_fast { background: #f59e0b; }
+  .card-status-tag.status-coming_soon { background: #0284c7; }
+
+  .card-seats-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #c2410c;
+    margin-bottom: 8px;
   }
 
   .star-icon {

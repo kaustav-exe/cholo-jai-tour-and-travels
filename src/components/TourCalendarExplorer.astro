@@ -1,0 +1,737 @@
+---
+import type { CalendarYearNode } from '../utils/tourCalendar';
+import { formatTourDateRange, getStatusLabel } from '../utils/tourCalendar';
+import { getPackagePriceForMonth, getWhatsAppBookingUrl } from '../utils/pricing';
+import { Calendar, MapPin, Clock, Users, ArrowRight, Sparkles, Bell } from 'lucide-astro';
+
+export interface Props {
+  calendar: CalendarYearNode[];
+}
+
+const { calendar } = Astro.props;
+---
+
+{calendar.length > 0 && (
+  <section class="section calendar-section" id="tour-calendar">
+    <div class="container">
+      <div class="section-header text-center scroll-anim">
+        <span class="badge badge-primary">Tour Calendar</span>
+        <h2>Browse Tours by Year &amp; Month</h2>
+        <p>Plan ahead with our live departure calendar — explore upcoming &amp; coming soon tours</p>
+      </div>
+
+      <!-- Dynamic Year Tabs -->
+      <div class="year-tabs" role="tablist" aria-label="Select Tour Year">
+        {calendar.map((yearNode, yIdx) => (
+          <button
+            type="button"
+            role="tab"
+            class={`year-tab ${yIdx === 0 ? 'active' : ''}`}
+            data-year-target={yearNode.year}
+            aria-selected={yIdx === 0 ? 'true' : 'false'}
+          >
+            <span class="yt-year">{yearNode.year}</span>
+            <span class="yt-count">
+              {yearNode.totalTours > 0
+                ? `${yearNode.totalTours} ${yearNode.totalTours === 1 ? 'Tour' : 'Tours'}`
+                : `${yearNode.months.length} ${yearNode.months.length === 1 ? 'Month' : 'Months'}`}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <!-- Year Panels -->
+      {calendar.map((yearNode, yIdx) => (
+        <div
+          class={`year-panel ${yIdx === 0 ? 'active' : ''}`}
+          data-year-panel={yearNode.year}
+        >
+          {yearNode.description && (
+            <p class="year-desc text-center">{yearNode.description}</p>
+          )}
+
+          <!-- Month Navigation Pills -->
+          <div class="month-pills" role="tablist" aria-label={`${yearNode.year} Months`}>
+            {yearNode.months.map((mNode, mIdx) => {
+              const statusClass = `status-${mNode.status}`;
+              const statusLabel = getStatusLabel(mNode.status);
+              return (
+                <button
+                  type="button"
+                  role="tab"
+                  class={`month-pill ${statusClass} ${mIdx === 0 ? 'active' : ''}`}
+                  data-month-target={mNode.key}
+                  aria-selected={mIdx === 0 ? 'true' : 'false'}
+                >
+                  <div class="mp-top">
+                    <span class="mp-name">{mNode.monthName}</span>
+                    {mNode.badgeText && <span class="mp-custom-badge">{mNode.badgeText}</span>}
+                  </div>
+                  <div class="mp-meta">
+                    <span class={`mp-status-dot ${statusClass}`}></span>
+                    <span class="mp-status-text">{statusLabel}</span>
+                    {mNode.tours.length > 0 && (
+                      <span class="mp-tour-count">• {mNode.tours.length}</span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <!-- Month Tour Listings -->
+          {yearNode.months.map((mNode, mIdx) => (
+            <div
+              class={`month-panel ${mIdx === 0 ? 'active' : ''}`}
+              data-month-panel={mNode.key}
+            >
+              <div class="month-panel-header">
+                <div>
+                  <h3>
+                    {mNode.monthName} {mNode.year}
+                    <span class={`mp-header-badge status-${mNode.status}`}>
+                      {getStatusLabel(mNode.status)}
+                    </span>
+                  </h3>
+                  {mNode.description && <p class="mp-header-desc">{mNode.description}</p>}
+                </div>
+                <span class="mp-result-count">
+                  {mNode.tours.length} {mNode.tours.length === 1 ? 'Package' : 'Packages'} Scheduled
+                </span>
+              </div>
+
+              {mNode.tours.length > 0 ? (
+                <div class="calendar-tours-grid">
+                  {mNode.tours.map((pkg) => {
+                    const pricing = getPackagePriceForMonth(pkg, mNode.monthName);
+                    const dateRange = formatTourDateRange(pkg.startDate, pkg.endDate);
+                    const effectiveStatus =
+                      mNode.status === 'fully_booked' ? 'fully_booked' : pkg.bookingStatus || 'available';
+                    const statusLabel = getStatusLabel(effectiveStatus);
+                    const waUrl = getWhatsAppBookingUrl(
+                      pkg.title,
+                      `${mNode.monthName} ${mNode.year}`,
+                      pricing.formattedPrice
+                    );
+
+                    return (
+                      <article class="cal-tour-card">
+                        <div class="ctc-img-wrap">
+                          <img src={pkg.image} alt={pkg.title} loading="lazy" />
+                          <span class={`ctc-status status-${effectiveStatus}`}>
+                            {statusLabel}
+                          </span>
+                          <div class="ctc-price">
+                            <strong>{pricing.formattedPrice}</strong>
+                            <span>/ person</span>
+                          </div>
+                        </div>
+
+                        <div class="ctc-body">
+                          <div class="ctc-meta">
+                            <span class="ctc-pill">
+                              <MapPin size={13} /> {pkg.destination}
+                            </span>
+                            <span class="ctc-pill">
+                              <Clock size={13} /> {pkg.duration}
+                            </span>
+                          </div>
+
+                          <h4 class="ctc-title">{pkg.title}</h4>
+
+                          <div class="ctc-schedule-row">
+                            <span class="ctc-date">
+                              <Calendar size={13} />
+                              {dateRange || `${mNode.monthName} ${mNode.year}`}
+                            </span>
+                            {typeof pkg.availableSeats === 'number' && (
+                              <span class="ctc-seats">
+                                <Users size={13} />
+                                {pkg.availableSeats > 0
+                                  ? `${pkg.availableSeats} seats left`
+                                  : 'Waitlist only'}
+                              </span>
+                            )}
+                          </div>
+
+                          <p class="ctc-desc">{pkg.shortDescription}</p>
+
+                          <div class="ctc-actions">
+                            <a
+                              href={`/packages/${pkg.id}`}
+                              class="ctc-btn-details open-subtab-btn"
+                              data-id={pkg.id}
+                            >
+                              <span>See Details</span>
+                              <ArrowRight size={14} />
+                            </a>
+                            <a
+                              href={waUrl}
+                              target="_blank"
+                              rel="noopener"
+                              class={`ctc-btn-book ${effectiveStatus === 'fully_booked' ? 'is-waitlist' : ''}`}
+                            >
+                              {effectiveStatus === 'fully_booked' ? 'Enquire Waitlist' : 'Book Now'}
+                            </a>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div class="coming-soon-card">
+                  <div class="cs-icon">
+                    <Sparkles size={26} />
+                  </div>
+                  <h4>
+                    {mNode.monthName} {mNode.year} Tours — {getStatusLabel(mNode.status)}
+                  </h4>
+                  <p>
+                    {mNode.description ||
+                      `We are curating exciting group & family departures for ${mNode.monthName} ${mNode.year}. Register your interest now for early-bird rates and priority seat allocation!`}
+                  </p>
+                  <a
+                    href={`https://wa.me/919830905332?text=${encodeURIComponent(
+                      `Hi Cholo Jai! Please notify me when ${mNode.monthName} ${mNode.year} tour packages are announced.`
+                    )}`}
+                    target="_blank"
+                    rel="noopener"
+                    class="cs-notify-btn"
+                  >
+                    <Bell size={16} />
+                    <span>Notify Me / Early Enquiry on WhatsApp</span>
+                  </a>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  </section>
+)}
+
+<script>
+  function initTourCalendar() {
+    const section = document.getElementById('tour-calendar');
+    if (!section) return;
+
+    const yearTabs = section.querySelectorAll<HTMLButtonElement>('.year-tab');
+    const yearPanels = section.querySelectorAll<HTMLElement>('.year-panel');
+
+    yearTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const targetYear = tab.dataset.yearTarget;
+        yearTabs.forEach((t) => {
+          t.classList.toggle('active', t === tab);
+          t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+        });
+        yearPanels.forEach((p) => {
+          p.classList.toggle('active', p.dataset.yearPanel === targetYear);
+        });
+      });
+    });
+
+    yearPanels.forEach((panel) => {
+      const monthPills = panel.querySelectorAll<HTMLButtonElement>('.month-pill');
+      const monthPanels = panel.querySelectorAll<HTMLElement>('.month-panel');
+
+      monthPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const targetMonth = pill.dataset.monthTarget;
+          monthPills.forEach((m) => {
+            m.classList.toggle('active', m === pill);
+            m.setAttribute('aria-selected', m === pill ? 'true' : 'false');
+          });
+          monthPanels.forEach((mp) => {
+            mp.classList.toggle('active', mp.dataset.monthPanel === targetMonth);
+          });
+        });
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initTourCalendar);
+  initTourCalendar();
+</script>
+
+<style>
+  .calendar-section {
+    background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  /* Year Tabs */
+  .year-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+
+  .year-tab {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 24px;
+    border-radius: 999px;
+    border: 2px solid #e2e8f0;
+    background: #ffffff;
+    color: var(--c-primary);
+    font-family: var(--f-heading);
+    font-weight: 700;
+    font-size: 1.05rem;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .year-tab:hover {
+    border-color: var(--c-primary);
+    transform: translateY(-2px);
+  }
+
+  .year-tab.active {
+    background: var(--c-primary);
+    border-color: var(--c-primary);
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(0, 59, 115, 0.25);
+  }
+
+  .yt-count {
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(0, 59, 115, 0.08);
+    color: var(--c-primary);
+  }
+
+  .year-tab.active .yt-count {
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+  }
+
+  .year-panel {
+    display: none;
+  }
+
+  .year-panel.active {
+    display: block;
+    animation: fadeInCal 0.25s ease;
+  }
+
+  .year-desc {
+    color: var(--c-text-muted);
+    margin-bottom: 20px;
+    font-size: 0.96rem;
+  }
+
+  /* Month Pills */
+  .month-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 30px;
+  }
+
+  .month-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 132px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 1.5px solid #e2e8f0;
+    background: #ffffff;
+    cursor: pointer;
+    transition: var(--transition);
+    text-align: left;
+  }
+
+  .month-pill:hover {
+    border-color: var(--c-accent);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .month-pill.active {
+    border-color: var(--c-accent);
+    background: #fff7ed;
+    box-shadow: 0 6px 16px rgba(242, 100, 25, 0.14);
+  }
+
+  .mp-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .mp-name {
+    font-family: var(--f-heading);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--c-primary);
+  }
+
+  .mp-custom-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    background: #fef3c7;
+    color: #b45309;
+    padding: 2px 6px;
+    border-radius: 999px;
+  }
+
+  .mp-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.76rem;
+    color: var(--c-text-muted);
+    font-weight: 500;
+  }
+
+  .mp-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .mp-status-dot.status-available { background: #16a34a; }
+  .mp-status-dot.status-coming_soon { background: #d97706; }
+  .mp-status-dot.status-fully_booked { background: #dc2626; }
+
+  .month-panel {
+    display: none;
+  }
+
+  .month-panel.active {
+    display: block;
+    animation: fadeInCal 0.25s ease;
+  }
+
+  .month-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .month-panel-header h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 1.5rem;
+    color: var(--c-primary);
+    margin: 0;
+  }
+
+  .mp-header-badge {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .mp-header-badge.status-available { background: #dcfce7; color: #166534; }
+  .mp-header-badge.status-coming_soon { background: #fef3c7; color: #92400e; }
+  .mp-header-badge.status-fully_booked { background: #fee2e2; color: #991b1b; }
+
+  .mp-header-desc {
+    color: var(--c-text-muted);
+    font-size: 0.92rem;
+    margin-top: 6px;
+  }
+
+  .mp-result-count {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--c-text-muted);
+    background: #f1f5f9;
+    padding: 6px 14px;
+    border-radius: 999px;
+  }
+
+  /* Tours Grid */
+  .calendar-tours-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .cal-tour-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    transition: var(--transition);
+  }
+
+  .cal-tour-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .ctc-img-wrap {
+    position: relative;
+    height: 200px;
+    overflow: hidden;
+  }
+
+  .ctc-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .ctc-status {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .ctc-status.status-available { background: #16a34a; color: #fff; }
+  .ctc-status.status-filling_fast { background: #f59e0b; color: #fff; }
+  .ctc-status.status-coming_soon { background: #0284c7; color: #fff; }
+  .ctc-status.status-fully_booked { background: #dc2626; color: #fff; }
+
+  .ctc-price {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    background: rgba(0, 59, 115, 0.92);
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+
+  .ctc-price span {
+    font-size: 0.72rem;
+    opacity: 0.85;
+  }
+
+  .ctc-body {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .ctc-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .ctc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--c-primary);
+    background: #eff6ff;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .ctc-title {
+    font-size: 1.12rem;
+    color: var(--c-primary);
+    margin-bottom: 8px;
+    line-height: 1.3;
+  }
+
+  .ctc-schedule-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 0.8rem;
+    color: #475569;
+    margin-bottom: 10px;
+    padding: 6px 10px;
+    background: #f8fafc;
+    border-radius: 8px;
+  }
+
+  .ctc-date,
+  .ctc-seats {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+  }
+
+  .ctc-seats {
+    color: #c2410c;
+  }
+
+  .ctc-desc {
+    font-size: 0.88rem;
+    color: var(--c-text-muted);
+    line-height: 1.5;
+    margin-bottom: 16px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 1;
+  }
+
+  .ctc-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: auto;
+  }
+
+  .ctc-btn-details {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1.5px solid var(--c-primary);
+    color: var(--c-primary);
+    font-weight: 600;
+    font-size: 0.86rem;
+    text-decoration: none;
+    transition: var(--transition);
+  }
+
+  .ctc-btn-details:hover {
+    background: var(--c-primary);
+    color: #fff;
+  }
+
+  .ctc-btn-book {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--c-accent);
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.86rem;
+    text-decoration: none;
+    transition: var(--transition);
+  }
+
+  .ctc-btn-book:hover {
+    background: var(--c-accent-hover);
+  }
+
+  .ctc-btn-book.is-waitlist {
+    background: #475569;
+  }
+
+  /* Coming Soon Empty Month Card */
+  .coming-soon-card {
+    background: linear-gradient(135deg, #fff7ed 0%, #ffffff 100%);
+    border: 1.5px dashed #fdba74;
+    border-radius: 18px;
+    padding: 40px 24px;
+    text-align: center;
+    max-width: 680px;
+    margin: 12px auto 0;
+  }
+
+  .cs-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #ffedd5;
+    color: var(--c-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+  }
+
+  .coming-soon-card h4 {
+    font-size: 1.35rem;
+    color: var(--c-primary);
+    margin-bottom: 10px;
+  }
+
+  .coming-soon-card p {
+    color: var(--c-text-muted);
+    font-size: 0.96rem;
+    max-width: 520px;
+    margin: 0 auto 20px;
+  }
+
+  .cs-notify-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #25d366;
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.92rem;
+    text-decoration: none;
+    box-shadow: 0 6px 18px rgba(37, 211, 102, 0.25);
+    transition: var(--transition);
+  }
+
+  .cs-notify-btn:hover {
+    transform: translateY(-2px);
+    background: #1fb857;
+  }
+
+  @keyframes fadeInCal {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 1024px) {
+    .calendar-tours-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .calendar-tours-grid {
+      grid-template-columns: 1fr;
+    }
+    .month-pill {
+      min-width: calc(50% - 6px);
+    }
+  }
+</style>

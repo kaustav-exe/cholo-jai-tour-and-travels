@@ -70,21 +70,124 @@ async function generateAndMigrate() {
       accommodation: pkg.accommodation || { category: '', description: '', meals: '', features: [] },
       pricingDetails: pkg.pricingDetails || { perHead: pkg.price, groupDiscount: '', inclusions: [], exclusions: [] },
       itinerary: pkg.itinerary || [],
-      importantNotes: pkg.importantNotes || [],
+      importantNotes: pkg.importantNotes || [
+        'Valid Government photo ID (Aadhaar / Passport / Voter Card) is mandatory for airport and hotel check-in.',
+        'Carry comfortable warm clothing / cotton wear appropriate for the seasonal climate.',
+        'Tour itinerary sequence may be subject to adjustments based on local weather and transit conditions.'
+      ],
     });
   });
 
-  // 3. Homepage Singleton Document
+  // 3. Destinations Documents (15 Destinations)
+  const destinationsList = [
+    { id: 'andaman', name: 'Andaman & Nicobar Islands', region: 'Union Territory', tagline: 'Emerald Islands & Coral Reefs', bestTime: 'October to May' },
+    { id: 'kashmir', name: 'Kashmir Valley', region: 'North India', tagline: 'Paradise on Earth', bestTime: 'All Year (Winter for Snow, Summer for Gardens)' },
+    { id: 'sikkim', name: 'North Sikkim & Gangtok', region: 'East Himalaya', tagline: 'Himalayan Mountain Wonderland', bestTime: 'March to June, Oct to Dec' },
+    { id: 'himachal', name: 'Shimla - Kullu - Manali', region: 'Himachal Pradesh', tagline: 'Snow Peaks & Pine Forests', bestTime: 'All Year' },
+    { id: 'rajasthan', name: 'Rajasthan Royal Circuit', region: 'West India', tagline: 'Royal Palaces & Desert Dunes', bestTime: 'October to March' },
+    { id: 'kerala', name: 'Kerala & Kanyakumari', region: 'South India', tagline: "God's Own Country", bestTime: 'September to March' },
+    { id: 'vizag', name: 'Vizag & Araku Valley', region: 'Andhra Pradesh', tagline: 'Beaches & Coffee Plantations', bestTime: 'October to March' },
+    { id: 'meghalaya', name: 'Meghalaya & Shillong', region: 'North East', tagline: 'Abode of Clouds & Living Root Bridges', bestTime: 'September to May' },
+    { id: 'arunachal', name: 'Arunachal & Kaziranga', region: 'North East', tagline: 'Wild Safaris & Snowfall Expeditions', bestTime: 'November to April' },
+    { id: 'haridwar', name: 'Haridwar - Mussoorie - Dehradun', region: 'Uttarakhand', tagline: 'Ganga Aarti & Queen of Hills', bestTime: 'All Year' },
+    { id: 'chardham', name: 'Char Dham & Do Dham Yatra', region: 'Uttarakhand', tagline: 'Sacred Himalayan Pilgrimage', bestTime: 'May to June, Sept to Oct' },
+    { id: 'ayodhya', name: 'Ayodhya - Varanasi - Prayagraj', region: 'Uttar Pradesh', tagline: 'Spiritual & Heritage Heartlands', bestTime: 'October to March' },
+    { id: 'puri', name: 'Puri Seaside & Konark Heritage', region: 'Odisha', tagline: 'Golden Beach & Jagannath Dham', bestTime: 'October to February' },
+    { id: 'spiti', name: 'Lahaul & Spiti Valley', region: 'Himachal Pradesh', tagline: 'High Altitude Cold Desert & Monasteries', bestTime: 'June to October' },
+    { id: 'nepal', name: 'Nepal Himalayan Circuit', region: 'International Himalaya', tagline: 'Kathmandu, Pokhara & Everest Views', bestTime: 'September to May' },
+  ];
+
+  destinationsList.forEach((dest, idx) => {
+    documents.push({
+      _id: `destination-${dest.id}`,
+      _type: 'destination',
+      name: dest.name,
+      slug: { _type: 'slug', current: dest.id },
+      region: dest.region,
+      tagline: dest.tagline,
+      bestTimeToVisit: dest.bestTime,
+      featured: true,
+      sortOrder: idx + 1,
+    });
+  });
+
+  // 4. Homepage Singleton Document (Fully Configured with 5 Hero Slides & Sections)
   documents.push({
     _id: 'homepage',
     _type: 'homepage',
     title: 'Homepage Main Configuration',
+    heroSlides: [
+      {
+        tagline: 'Emerald Islands & Coral Reefs',
+        title: 'Tropical Andaman Island Package',
+        subtext: 'Port Blair, Havelock & Neil Islands • Kolkata Flights Included',
+        packageRef: { _type: 'reference', _ref: 'tourPackage-andaman-6n7d' },
+        primaryButtonText: 'View Package Details',
+        secondaryButtonText: 'Book on WhatsApp',
+      },
+      {
+        tagline: 'Paradise on Earth',
+        title: 'Enchanting Kashmir Winter & Snow Tour',
+        subtext: 'Srinagar, Gulmarg Gondola & Dal Lake Houseboat',
+        packageRef: { _type: 'reference', _ref: 'tourPackage-pkg-1' },
+        primaryButtonText: 'View Package Details',
+        secondaryButtonText: 'Book on WhatsApp',
+      },
+      {
+        tagline: 'Himalayan Mountain Wonderland',
+        title: 'North Sikkim & Gangtok Tour',
+        subtext: 'Lachung, Yumthang Valley & Gurudongmar Lake',
+        packageRef: { _type: 'reference', _ref: 'tourPackage-pkg-2' },
+        primaryButtonText: 'View Package Details',
+        secondaryButtonText: 'Book on WhatsApp',
+      },
+      {
+        tagline: "God's Own Country",
+        title: 'Kerala & Kanyakumari Grand Tour',
+        subtext: 'Munnar Tea Gardens, Alleppey Houseboat & Kanyakumari',
+        packageRef: { _type: 'reference', _ref: 'tourPackage-pkg-5' },
+        primaryButtonText: 'View Package Details',
+        secondaryButtonText: 'Book on WhatsApp',
+      },
+      {
+        tagline: 'Royal Palaces & Desert Dunes',
+        title: 'Majestic Rajasthan Royal Tour',
+        subtext: 'Jaipur, Jodhpur, Jaisalmer Sand Dunes & Udaipur',
+        packageRef: { _type: 'reference', _ref: 'tourPackage-pkg-4' },
+        primaryButtonText: 'View Package Details',
+        secondaryButtonText: 'Book on WhatsApp',
+      },
+    ],
     promotionalBanner: {
       enabled: true,
       badge: 'Special Offer',
       headline: 'Special Offer — Tropical Andaman Island Package (6 Nights / 7 Days)',
       subtext: 'Includes Flight, AC Hotels, Cruise & Meals',
+      featuredPackage: { _type: 'reference', _ref: 'tourPackage-andaman-6n7d' },
       ctaText: 'Book Fare →',
+    },
+    popularDestinationsSection: {
+      heading: 'Popular Destinations',
+      subtitle: 'Dynamic seasonal rates for current month departures',
+      selectedPackages: [
+        { _type: 'reference', _ref: 'tourPackage-andaman-6n7d' },
+        { _type: 'reference', _ref: 'tourPackage-pkg-1' },
+        { _type: 'reference', _ref: 'tourPackage-pkg-4' },
+        { _type: 'reference', _ref: 'tourPackage-pkg-5' },
+        { _type: 'reference', _ref: 'tourPackage-pkg-10' },
+        { _type: 'reference', _ref: 'tourPackage-pkg-9' },
+      ],
+    },
+    featuredPackagesSection: {
+      badge: 'Upcoming Departures',
+      heading: 'Featured Tour Packages',
+      subtitle: 'Hand-picked upcoming destinations with seasonal pricing',
+      packages: [
+        { _type: 'reference', _ref: 'tourPackage-andaman-6n7d' },
+        { _type: 'reference', _ref: 'tourPackage-pkg-1' },
+        { _type: 'reference', _ref: 'tourPackage-pkg-2' },
+        { _type: 'reference', _ref: 'tourPackage-pkg-3' },
+      ],
     },
     whyChooseUsSection: [
       { icon: 'Shield', title: 'Safe Travel', description: 'Your safety is our top priority. We ensure secure and comfortable journeys.' },
@@ -100,7 +203,7 @@ async function generateAndMigrate() {
     },
   });
 
-  // 4. Facebook Reels
+  // 5. Facebook Reels
   facebookReels.forEach((reel) => {
     documents.push({
       _id: `facebookReel-${reel.id}`,
@@ -117,7 +220,7 @@ async function generateAndMigrate() {
     });
   });
 
-  // 5. Gallery Images
+  // 6. Gallery Images
   galleryImages.forEach((img) => {
     documents.push({
       _id: `galleryItem-${img.id}`,
@@ -128,7 +231,7 @@ async function generateAndMigrate() {
     });
   });
 
-  // 6. FAQs
+  // 7. FAQs
   const faqs = [
     {
       _id: 'faq-1',
@@ -157,7 +260,7 @@ async function generateAndMigrate() {
   ];
   documents.push(...faqs);
 
-  // 7. Testimonials
+  // 8. Testimonials
   const testimonials = [
     {
       _id: 'testimonial-1',

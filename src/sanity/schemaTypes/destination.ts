@@ -57,6 +57,20 @@ export default {
       initialValue: false,
     },
     {
+      name: 'isActive',
+      title: 'Active / Visible on Website',
+      type: 'boolean',
+      description: 'Show this destination in destination search and quick filters.',
+      initialValue: true,
+    },
+    {
+      name: 'searchKeywords',
+      title: 'Search Keywords (e.g. Havelock, Port Blair, Snow, Island)',
+      type: 'array',
+      of: [{ type: 'string' }],
+      description: 'Additional place names or keywords that help visitors find this destination.',
+    },
+    {
       name: 'sortOrder',
       title: 'Sort Order',
       type: 'number',

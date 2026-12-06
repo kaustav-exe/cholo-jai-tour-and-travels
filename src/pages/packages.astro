@@ -2,9 +2,25 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PackageCard from '../components/PackageCard.astro';
 import { ContentService } from '../services/content/contentService';
-import { Search, Filter } from 'lucide-astro';
+import {
+  getDestinationSuggestions,
+  getPackageSearchText,
+  sortToursChronologically,
+  isPastTour,
+  getMonthNameFromNumber,
+} from '../utils/tourCalendar';
+import { Search, Filter, Calendar } from 'lucide-astro';
 
-const packages = await ContentService.getAllPackages();
+const [rawPackages, destinations] = await Promise.all([
+  ContentService.getAllPackages(),
+  ContentService.getDestinations(),
+]);
+
+const packages = sortToursChronologically(rawPackages.filter((p) => !isPastTour(p)));
+const destinationOptions = getDestinationSuggestions(destinations, packages);
+const availableYears = Array.from(
+  new Set(packages.map((p) => p.travelYear).filter((y): y is number => typeof y === 'number'))
+).sort((a, b) => a - b);
 ---
 
 <BaseLayout title="Tour Packages | Cholo Jai Tour & Travels">
@@ -30,27 +46,35 @@ const packages = await ContentService.getAllPackages();
             <Filter size={18} class="icon" />
             <select id="pkg-dest-select" class="select-input">
               <option value="">All Destinations</option>
-              <option value="andaman">Andaman</option>
-              <option value="kashmir">Kashmir</option>
-              <option value="sikkim">Sikkim</option>
-              <option value="himachal">Himachal Pradesh</option>
-              <option value="rajasthan">Rajasthan</option>
-              <option value="kerala">Kerala &amp; Kanyakumari</option>
-              <option value="andhra">Vizag &amp; Araku</option>
-              <option value="meghalaya">Meghalaya</option>
-              <option value="arunachal">Arunachal &amp; Kaziranga</option>
-              <option value="uttarakhand">Uttarakhand (Haridwar / Char Dham)</option>
-              <option value="uttar pradesh">Ayodhya &amp; Varanasi</option>
-              <option value="odisha">Puri, Odisha</option>
-              <option value="nepal">Nepal</option>
+              {destinationOptions.map((dest) => (
+                <option value={dest.toLowerCase()}>{dest}</option>
+              ))}
             </select>
           </div>
+          {availableYears.length > 0 && (
+            <div class="filter-dropdown">
+              <Calendar size={18} class="icon" />
+              <select id="pkg-year-select" class="select-input">
+                <option value="">All Years</option>
+                {availableYears.map((yr) => (
+                  <option value={String(yr)}>{yr}</option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
       </div>
 
       <div class="grid grid-3" id="packages-grid">
         {packages.map(pkg => (
-          <div class="pkg-card-wrapper" data-destination={pkg.destination.toLowerCase()} data-title={pkg.title.toLowerCase()}>
+          <div
+            class="pkg-card-wrapper"
+            data-destination={pkg.destination.toLowerCase()}
+            data-title={pkg.title.toLowerCase()}
+            data-search={getPackageSearchText(pkg)}
+            data-year={pkg.travelYear ? String(pkg.travelYear) : ''}
+            data-month={pkg.travelMonth ? getMonthNameFromNumber(pkg.travelMonth).toLowerCase() : ''}
+          >
             <PackageCard pkg={pkg} />
           </div>
         ))}
@@ -63,29 +87,39 @@ const packages = await ContentService.getAllPackages();
     function initFilter() {
       const searchInput = document.getElementById('pkg-search-input') as HTMLInputElement | null;
       const destSelect = document.getElementById('pkg-dest-select') as HTMLSelectElement | null;
+      const yearSelect = document.getElementById('pkg-year-select') as HTMLSelectElement | null;
       const cardWrappers = document.querySelectorAll<HTMLElement>('.pkg-card-wrapper');
+
+      const params = new URLSearchParams(window.location.search);
+      const initialDest = params.get('destination');
+      const initialYear = params.get('year');
+      if (initialDest && searchInput) searchInput.value = initialDest;
+      if (initialYear && yearSelect) yearSelect.value = initialYear;
 
       function filterCards() {
         const query = (searchInput?.value || '').toLowerCase().trim();
         const dest = (destSelect?.value || '').toLowerCase();
+        const yr = (yearSelect?.value || '').trim();
 
         cardWrappers.forEach(wrap => {
-          const title = wrap.dataset.title || '';
+          const searchText = wrap.dataset.search || `${wrap.dataset.title || ''} ${wrap.dataset.destination || ''}`;
           const destination = wrap.dataset.destination || '';
+          const title = wrap.dataset.title || '';
+          const cardYear = wrap.dataset.year || '';
 
-          const matchesQuery = !query || title.includes(query) || destination.includes(query);
-          const matchesDest = !dest || destination.includes(dest) || title.includes(dest);
+          const terms = query ? query.split(/\s+/).filter(Boolean) : [];
+          const matchesQuery = terms.length === 0 || terms.every(t => searchText.includes(t));
+          const matchesDest = !dest || destination.includes(dest) || title.includes(dest) || searchText.includes(dest);
+          const matchesYear = !yr || cardYear === yr;
 
-          if (matchesQuery && matchesDest) {
-            wrap.style.display = 'block';
-          } else {
-            wrap.style.display = 'none';
-          }
+          wrap.style.display = matchesQuery && matchesDest && matchesYear ? 'block' : 'none';
         });
       }
 
       searchInput?.addEventListener('input', filterCards);
       destSelect?.addEventListener('change', filterCards);
+      yearSelect?.addEventListener('change', filterCards);
+      filterCards();
     }
 
     document.addEventListener('astro:page-load', initFilter);

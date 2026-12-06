@@ -1,10 +1,12 @@
 ---
-import { packages } from '../data/packages';
+import { ContentService } from '../services/content/contentService';
 import { 
   X, MapPin, Clock, Star, CheckCircle, XCircle, Bus, Hotel, CreditCard, 
   HelpCircle, Calendar, Send, ArrowRight, Compass, Navigation, Utensils, 
   Check, Gift, Info, MessageSquare, ShieldCheck, Camera, Play, Video
 } from 'lucide-astro';
+
+const packages = await ContentService.getAllPackages();
 ---
 
 <!-- Sub-Tab Drawer Modal -->

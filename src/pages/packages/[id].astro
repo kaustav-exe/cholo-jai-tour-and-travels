@@ -9,6 +9,7 @@ import {
   getCurrentMonthName,
   formatCurrency
 } from '../../utils/pricing';
+import { formatTourDateRange, getMonthNameFromNumber, getStatusLabel } from '../../utils/tourCalendar';
 import { 
   MapPin, Clock, Star, Calendar, CheckCircle, XCircle, Bus, Hotel, 
   CreditCard, PhoneCall, ChevronRight, ChevronDown, Sparkles, Compass, 
@@ -36,10 +37,19 @@ const highlights = pkg.highlights || ["Guided sightseeing", "Private vehicle tra
 const galleryPhotos = pkg.gallery || [pkg.image];
 
 // Seasonal pricing calculations
-const currentMonth = getCurrentMonthName();
-const initialPricing = getPackagePriceForMonth(pkg);
+const scheduledMonthName = pkg.travelMonth ? getMonthNameFromNumber(pkg.travelMonth) : undefined;
+const currentMonth = scheduledMonthName || getCurrentMonthName();
+const initialPricing = getPackagePriceForMonth(pkg, scheduledMonthName);
 const monthlyBreakdown = getSeasonalMonthlyBreakdown(pkg);
-const initialWaUrl = getWhatsAppBookingUrl(pkg.title, currentMonth, initialPricing.formattedPrice);
+const initialWaUrl = getWhatsAppBookingUrl(
+  pkg.title,
+  scheduledMonthName && pkg.travelYear ? `${scheduledMonthName} ${pkg.travelYear}` : currentMonth,
+  initialPricing.formattedPrice
+);
+const dateRange = formatTourDateRange(pkg.startDate, pkg.endDate);
+const scheduleDisplay =
+  dateRange || (scheduledMonthName && pkg.travelYear ? `${scheduledMonthName} ${pkg.travelYear}` : initialPricing.periodLabel);
+const bookingStatusLabel = pkg.bookingStatus && pkg.bookingStatus !== 'available' ? getStatusLabel(pkg.bookingStatus) : null;
 ---
 
 <BaseLayout title={`${pkg.title} (${pkg.duration}) | Cholo Jai Tour & Travels`}>
@@ -58,7 +68,13 @@ const initialWaUrl = getWhatsAppBookingUrl(pkg.title, currentMonth, initialPrici
             <span class="t-tag t-tag--loc"><MapPin size={11}/> {pkg.destination}</span>
             <span class="t-tag t-tag--dur"><Clock size={11}/> {pkg.duration}</span>
             <span class="t-tag t-tag--star"><Star size={11} fill="#F59E0B" color="#F59E0B"/> {rating} ({reviews})</span>
-            <span class="t-tag t-tag--date hero-active-month-badge"><Calendar size={11}/> {initialPricing.periodLabel} 🔥</span>
+            <span class="t-tag t-tag--date hero-active-month-badge"><Calendar size={11}/> {scheduleDisplay} 🔥</span>
+            {bookingStatusLabel && <span class="t-tag t-tag--date">{bookingStatusLabel}</span>}
+            {typeof pkg.availableSeats === 'number' && (
+              <span class="t-tag t-tag--date">
+                {pkg.availableSeats > 0 ? `${pkg.availableSeats} Seats Left` : 'Waitlist Only'}
+              </span>
+            )}
           </div>
           <h1 class="t-hero__h1">{pkg.title}</h1>
           {pkg.stayBreakdown && (

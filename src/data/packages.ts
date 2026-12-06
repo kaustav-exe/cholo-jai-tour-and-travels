@@ -34,6 +34,13 @@ export interface ProcessStep {
   desc: string;
 }
 
+export type TourBookingStatus =
+  | 'available'
+  | 'filling_fast'
+  | 'coming_soon'
+  | 'fully_booked'
+  | 'hidden';
+
 export interface TourPackage {
   id: string;
   title: string;
@@ -44,6 +51,25 @@ export interface TourPackage {
   shortDescription: string;
   featured?: boolean;
   
+  // Dynamic Calendar & Destination Relations
+  travelYear?: number;
+  travelMonth?: number; // 1-12
+  monthId?: string;
+  yearId?: string;
+  monthStatus?: TourBookingStatus;
+  startDate?: string;
+  endDate?: string;
+  availableSeats?: number;
+  bookingStatus?: TourBookingStatus;
+  searchKeywords?: string[];
+  destinationRef?: {
+    id: string;
+    name: string;
+    slug?: string;
+    region?: string;
+    searchKeywords?: string[];
+  };
+
   // Extended Details & Seasonal Pricing
   rating?: number;
   reviewsCount?: number;

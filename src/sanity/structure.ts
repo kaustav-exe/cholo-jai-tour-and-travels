@@ -34,7 +34,32 @@ export const structure: StructureResolver = (S) =>
 
       S.divider(),
 
-      // ✈️ Tours Category
+      // ✈️ Tours & Calendar Category
+      S.listItem()
+        .title('Tour Calendar (Years & Months)')
+        .child(
+          S.list()
+            .title('Tour Calendar Management')
+            .items([
+              S.listItem()
+                .title('1. Tour Years (2027, 2028, ...)')
+                .schemaType('tourYear')
+                .child(
+                  S.documentTypeList('tourYear')
+                    .title('Tour Years')
+                    .defaultOrdering([{ field: 'year', direction: 'asc' }])
+                ),
+              S.listItem()
+                .title('2. Tour Months (Status & Availability)')
+                .schemaType('tourMonth')
+                .child(
+                  S.documentTypeList('tourMonth')
+                    .title('Tour Months')
+                    .defaultOrdering([{ field: 'monthNumber', direction: 'asc' }])
+                ),
+            ])
+        ),
+
       S.listItem()
         .title('Tours & Packages')
         .child(

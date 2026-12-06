@@ -208,8 +208,3 @@ button {
   animation-duration: 180ms;
   animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
-
-/* Hide intro on initial load if already seen in current session */
-html.intro-done #intro-hook-container {
-  display: none !important;
-}

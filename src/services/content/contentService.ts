@@ -8,6 +8,9 @@ import {
   galleryItemsQuery,
   testimonialsQuery,
   faqsQuery,
+  tourYearsQuery,
+  tourMonthsQuery,
+  destinationsQuery,
 } from '../../sanity/queries';
 import { packages as staticPackages, type TourPackage } from '../../data/packages';
 import { siteConfig as staticSiteConfig, aboutData as staticAboutData } from '../../data/siteConfig';
@@ -38,6 +41,99 @@ export interface SiteSettingsData {
     vision?: string;
     experienceYears?: string;
     stats?: Array<{ label: string; value: string }>;
+  };
+}
+
+export interface TourYearItem {
+  id: string;
+  year: number;
+  title?: string;
+  isActive: boolean;
+  description?: string;
+}
+
+export type MonthStatus = 'available' | 'coming_soon' | 'fully_booked' | 'hidden';
+
+export interface TourMonthItem {
+  id: string;
+  yearId: string;
+  year: number;
+  monthNumber: number;
+  status: MonthStatus;
+  isVisible: boolean;
+  badgeText?: string;
+  description?: string;
+}
+
+export interface DestinationItem {
+  id: string;
+  name: string;
+  slug?: string;
+  region?: string;
+  tagline?: string;
+  description?: string;
+  coverImage?: string;
+  bestTimeToVisit?: string;
+  topAttractions?: string[];
+  featured?: boolean;
+  searchKeywords?: string[];
+}
+
+function mapSanityPackage(pkg: any): TourPackage {
+  const parsedStart = pkg.startDate ? new Date(pkg.startDate) : null;
+  const validStart = parsedStart && !Number.isNaN(parsedStart.getTime()) ? parsedStart : null;
+  const travelYear =
+    pkg.yearRef?.year ??
+    pkg.monthRef?.year ??
+    (validStart ? validStart.getUTCFullYear() : undefined);
+  const travelMonth =
+    pkg.monthRef?.monthNumber ??
+    (validStart ? validStart.getUTCMonth() + 1 : undefined);
+
+  return {
+    id: pkg.slug || pkg.packageId || pkg._id,
+    title: pkg.title,
+    destination: pkg.destinationRef?.name || pkg.destination,
+    duration: pkg.duration,
+    price: pkg.price,
+    originalPrice: pkg.originalPrice,
+    image: pkg.image || '/images/hero_andaman_1783678485939.png',
+    shortDescription: pkg.shortDescription || '',
+    featured: pkg.featured ?? false,
+    travelYear,
+    travelMonth,
+    monthId: pkg.monthRef?._id,
+    yearId: pkg.yearRef?._id,
+    monthStatus: pkg.monthRef?.status,
+    startDate: pkg.startDate,
+    endDate: pkg.endDate,
+    availableSeats: pkg.availableSeats,
+    bookingStatus: pkg.bookingStatus || 'available',
+    searchKeywords: pkg.searchKeywords || [],
+    destinationRef: pkg.destinationRef
+      ? {
+          id: pkg.destinationRef.id,
+          name: pkg.destinationRef.name,
+          slug: pkg.destinationRef.slug,
+          region: pkg.destinationRef.region,
+          searchKeywords: pkg.destinationRef.searchKeywords || [],
+        }
+      : undefined,
+    rating: pkg.rating ?? 4.8,
+    reviewsCount: pkg.reviewsCount ?? 120,
+    nextDate: pkg.nextDate ?? 'Available on Booking',
+    stayBreakdown: pkg.stayBreakdown,
+    seasonalPricing: pkg.seasonalPricing,
+    pricingNote: pkg.pricingNote,
+    gallery: pkg.gallery?.length ? pkg.gallery : [pkg.image],
+    videoUrl: pkg.videoUrl,
+    highlights: pkg.highlights,
+    transport: pkg.transport,
+    accommodation: pkg.accommodation,
+    pricingDetails: pkg.pricingDetails,
+    itinerary: pkg.itinerary,
+    bookingProcess: pkg.bookingProcess,
+    importantNotes: pkg.importantNotes,
   };
 }
 
@@ -93,32 +189,7 @@ export class ContentService {
       try {
         const cmsPackages = await sanityClient.fetch(allPackagesQuery);
         if (cmsPackages && cmsPackages.length > 0) {
-          return cmsPackages.map((pkg: any) => ({
-            id: pkg.slug || pkg.packageId || pkg._id,
-            title: pkg.title,
-            destination: pkg.destination,
-            duration: pkg.duration,
-            price: pkg.price,
-            originalPrice: pkg.originalPrice,
-            image: pkg.image || '/images/hero_andaman_1783678485939.png',
-            shortDescription: pkg.shortDescription || '',
-            featured: pkg.featured ?? false,
-            rating: pkg.rating ?? 4.8,
-            reviewsCount: pkg.reviewsCount ?? 120,
-            nextDate: pkg.nextDate ?? 'Available on Booking',
-            stayBreakdown: pkg.stayBreakdown,
-            seasonalPricing: pkg.seasonalPricing,
-            pricingNote: pkg.pricingNote,
-            gallery: pkg.gallery?.length ? pkg.gallery : [pkg.image],
-            videoUrl: pkg.videoUrl,
-            highlights: pkg.highlights,
-            transport: pkg.transport,
-            accommodation: pkg.accommodation,
-            pricingDetails: pkg.pricingDetails,
-            itinerary: pkg.itinerary,
-            bookingProcess: pkg.bookingProcess,
-            importantNotes: pkg.importantNotes,
-          }));
+          return cmsPackages.map(mapSanityPackage);
         }
       } catch (err) {
         console.warn('[ContentService] Sanity fetch failed for packages, using static fallback:', err);
@@ -136,32 +207,7 @@ export class ContentService {
       try {
         const pkg = await sanityClient.fetch(packageByIdQuery, { id });
         if (pkg) {
-          return {
-            id: pkg.slug || pkg.packageId || pkg._id,
-            title: pkg.title,
-            destination: pkg.destination,
-            duration: pkg.duration,
-            price: pkg.price,
-            originalPrice: pkg.originalPrice,
-            image: pkg.image || '/images/hero_andaman_1783678485939.png',
-            shortDescription: pkg.shortDescription || '',
-            featured: pkg.featured ?? false,
-            rating: pkg.rating ?? 4.8,
-            reviewsCount: pkg.reviewsCount ?? 120,
-            nextDate: pkg.nextDate ?? 'Available on Booking',
-            stayBreakdown: pkg.stayBreakdown,
-            seasonalPricing: pkg.seasonalPricing,
-            pricingNote: pkg.pricingNote,
-            gallery: pkg.gallery?.length ? pkg.gallery : [pkg.image],
-            videoUrl: pkg.videoUrl,
-            highlights: pkg.highlights,
-            transport: pkg.transport,
-            accommodation: pkg.accommodation,
-            pricingDetails: pkg.pricingDetails,
-            itinerary: pkg.itinerary,
-            bookingProcess: pkg.bookingProcess,
-            importantNotes: pkg.importantNotes,
-          };
+          return mapSanityPackage(pkg);
         }
       } catch (err) {
         console.warn(`[ContentService] Sanity fetch failed for package "${id}", using static fallback:`, err);
@@ -289,5 +335,94 @@ export class ContentService {
         category: "general",
       }
     ];
+  }
+
+  /**
+   * Fetch active Tour Years from Sanity
+   */
+  static async getTourYears(): Promise<TourYearItem[]> {
+    if (isSanityConfigured && sanityClient) {
+      try {
+        const years = await sanityClient.fetch(tourYearsQuery);
+        if (Array.isArray(years)) {
+          return years
+            .filter((y: any) => typeof y.year === 'number' && y.isActive !== false)
+            .map((y: any) => ({
+              id: y._id,
+              year: y.year,
+              title: y.title,
+              isActive: y.isActive !== false,
+              description: y.description,
+            }));
+        }
+      } catch (err) {
+        console.warn('[ContentService] Sanity fetch failed for tourYears:', err);
+      }
+    }
+    return [];
+  }
+
+  /**
+   * Fetch visible Tour Months from Sanity
+   */
+  static async getTourMonths(): Promise<TourMonthItem[]> {
+    if (isSanityConfigured && sanityClient) {
+      try {
+        const months = await sanityClient.fetch(tourMonthsQuery);
+        if (Array.isArray(months)) {
+          return months
+            .filter(
+              (m: any) =>
+                typeof m.year === 'number' &&
+                typeof m.monthNumber === 'number' &&
+                m.yearActive !== false &&
+                m.isVisible !== false &&
+                m.status !== 'hidden'
+            )
+            .map((m: any) => ({
+              id: m._id,
+              yearId: m.yearId,
+              year: m.year,
+              monthNumber: m.monthNumber,
+              status: (m.status || 'available') as MonthStatus,
+              isVisible: m.isVisible !== false,
+              badgeText: m.badgeText,
+              description: m.description,
+            }));
+        }
+      } catch (err) {
+        console.warn('[ContentService] Sanity fetch failed for tourMonths:', err);
+      }
+    }
+    return [];
+  }
+
+  /**
+   * Fetch active Destinations from Sanity (with package-derived fallback)
+   */
+  static async getDestinations(): Promise<DestinationItem[]> {
+    if (isSanityConfigured && sanityClient) {
+      try {
+        const destinations = await sanityClient.fetch(destinationsQuery);
+        if (Array.isArray(destinations) && destinations.length > 0) {
+          return destinations.map((d: any) => ({
+            id: d._id,
+            name: d.name,
+            slug: d.slug,
+            region: d.region,
+            tagline: d.tagline,
+            description: d.description,
+            coverImage: d.coverImage,
+            bestTimeToVisit: d.bestTimeToVisit,
+            topAttractions: d.topAttractions || [],
+            featured: d.featured ?? false,
+            searchKeywords: d.searchKeywords || [],
+          }));
+        }
+      } catch (err) {
+        console.warn('[ContentService] Sanity fetch failed for destinations:', err);
+      }
+    }
+    return [];
   }
 }
