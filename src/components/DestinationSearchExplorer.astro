@@ -23,33 +23,60 @@ const upcomingPackages = sortToursChronologically(packages.filter((p) => !isPast
 const suggestions = getDestinationSuggestions(destinations, upcomingPackages);
 
 // Precompute searchable payload for fast, zero-latency client filtering & chronological grouping
-const serializedTours = upcomingPackages.map((pkg) => {
-  const monthName = pkg.travelMonth ? getMonthNameFromNumber(pkg.travelMonth) : undefined;
-  const pricing = getPackagePriceForMonth(pkg, monthName);
-  const dateLabel = formatTourDateRange(pkg.startDate, pkg.endDate);
-  const status = pkg.bookingStatus || 'available';
-  const waUrl = getWhatsAppBookingUrl(
-    pkg.title,
-    monthName && pkg.travelYear ? `${monthName} ${pkg.travelYear}` : pricing.monthName,
-    pricing.formattedPrice
-  );
+const serializedTours = upcomingPackages.flatMap((pkg) => {
+  const entries =
+    pkg.scheduledMonths && pkg.scheduledMonths.length > 0
+      ? pkg.scheduledMonths.map((sm) => ({
+          year: sm.year,
+          monthNumber: sm.monthNumber,
+          monthStatus: sm.status,
+        }))
+      : [
+          {
+            year: pkg.travelYear || null,
+            monthNumber: pkg.travelMonth || null,
+            monthStatus: pkg.monthStatus,
+          },
+        ];
 
-  return {
-    id: pkg.id,
-    title: pkg.title,
-    destination: pkg.destination,
-    duration: pkg.duration,
-    price: pricing.formattedPrice,
-    image: pkg.image,
-    year: pkg.travelYear || null,
-    monthNumber: pkg.travelMonth || null,
-    monthName: monthName || null,
-    dateLabel: dateLabel || (monthName && pkg.travelYear ? `${monthName} ${pkg.travelYear}` : pkg.nextDate || 'Available on Booking'),
-    status,
-    statusLabel: getStatusLabel(status),
-    waUrl,
-    searchText: getPackageSearchText(pkg),
-  };
+  return entries.map((entry) => {
+    const monthName = entry.monthNumber ? getMonthNameFromNumber(entry.monthNumber) : undefined;
+    const pricing = getPackagePriceForMonth(pkg, monthName);
+    const dateLabel = formatTourDateRange(pkg.startDate, pkg.endDate);
+    const status = entry.monthStatus === 'fully_booked' ? 'fully_booked' : pkg.bookingStatus || 'available';
+    const waUrl = getWhatsAppBookingUrl(
+      pkg.title,
+      monthName && entry.year ? `${monthName} ${entry.year}` : pricing.monthName,
+      pricing.formattedPrice
+    );
+
+    return {
+      id: pkg.id,
+      title: pkg.title,
+      destination: pkg.destination,
+      duration: pkg.duration,
+      price: pricing.formattedPrice,
+      image: pkg.image,
+      year: entry.year,
+      monthNumber: entry.monthNumber,
+      monthName: monthName || null,
+      dateLabel:
+        dateLabel ||
+        (monthName && entry.year ? `${monthName} ${entry.year}` : pkg.nextDate || 'Available on Booking'),
+      status,
+      statusLabel: getStatusLabel(status),
+      waUrl,
+      searchText: getPackageSearchText(pkg),
+    };
+  });
+}).sort((a, b) => {
+  const ya = a.year ?? 9999;
+  const yb = b.year ?? 9999;
+  if (ya !== yb) return ya - yb;
+  const ma = a.monthNumber ?? 99;
+  const mb = b.monthNumber ?? 99;
+  if (ma !== mb) return ma - mb;
+  return a.title.localeCompare(b.title);
 });
 ---
 

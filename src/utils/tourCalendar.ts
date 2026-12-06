@@ -155,6 +155,20 @@ export function buildTourCalendar(
     const key = `${m.year}-${String(m.monthNumber).padStart(2, '0')}`;
     const monthName = getMonthNameFromNumber(m.monthNumber);
 
+    const initialTours: TourPackage[] = [];
+    const seenIds = new Set<string>();
+    for (const mp of m.packages || []) {
+      if (!mp || !mp.id || seenIds.has(mp.id)) continue;
+      // Only check explicit startDate/endDate/hidden for month-attached packages
+      if (mp.bookingStatus === 'hidden') continue;
+      seenIds.add(mp.id);
+      initialTours.push({
+        ...mp,
+        travelYear: m.year,
+        travelMonth: m.monthNumber,
+      });
+    }
+
     const monthNode: CalendarMonthNode = {
       key,
       year: m.year,
@@ -164,42 +178,60 @@ export function buildTourCalendar(
       status: m.status,
       badgeText: m.badgeText,
       description: m.description,
-      tours: [],
+      tours: initialTours,
     };
 
     monthMap.set(key, monthNode);
     yearNode.months.push(monthNode);
   }
 
-  // 3. Assign upcoming scheduled tours to their Year & Month automatically
+  // 3. Assign upcoming scheduled tours to their Year & Month automatically (supporting both monthRef & scheduledMonths)
   for (const pkg of packages) {
     if (isPastTour(pkg, now)) continue;
-    if (!pkg.travelYear || !pkg.travelMonth) continue;
-
-    // If the package references a month whose Sanity status was hidden, skip
     if (pkg.monthStatus === 'hidden') continue;
 
-    const key = `${pkg.travelYear}-${String(pkg.travelMonth).padStart(2, '0')}`;
-    let monthNode = monthMap.get(key);
-
-    // If a tour was scheduled via startDate or yearRef/monthRef without an explicit tourMonth record
-    if (!monthNode) {
-      const yearNode = ensureYear(pkg.travelYear);
-      const monthName = getMonthNameFromNumber(pkg.travelMonth);
-      monthNode = {
-        key,
-        year: pkg.travelYear,
-        monthNumber: pkg.travelMonth,
-        monthName,
-        shortMonth: monthName.slice(0, 3),
-        status: 'available',
-        tours: [],
-      };
-      monthMap.set(key, monthNode);
-      yearNode.months.push(monthNode);
+    const targets: Array<{ year: number; month: number }> = [];
+    if (pkg.scheduledMonths && pkg.scheduledMonths.length > 0) {
+      for (const sm of pkg.scheduledMonths) {
+        if (!isPastYearMonth(sm.year, sm.monthNumber, now) && sm.status !== 'hidden') {
+          targets.push({ year: sm.year, month: sm.monthNumber });
+        }
+      }
+    }
+    if (pkg.travelYear && pkg.travelMonth) {
+      if (!targets.some((t) => t.year === pkg.travelYear && t.month === pkg.travelMonth)) {
+        targets.push({ year: pkg.travelYear, month: pkg.travelMonth });
+      }
     }
 
-    monthNode.tours.push(pkg);
+    for (const target of targets) {
+      const key = `${target.year}-${String(target.month).padStart(2, '0')}`;
+      let monthNode = monthMap.get(key);
+
+      if (!monthNode) {
+        const yearNode = ensureYear(target.year);
+        const monthName = getMonthNameFromNumber(target.month);
+        monthNode = {
+          key,
+          year: target.year,
+          monthNumber: target.month,
+          monthName,
+          shortMonth: monthName.slice(0, 3),
+          status: 'available',
+          tours: [],
+        };
+        monthMap.set(key, monthNode);
+        yearNode.months.push(monthNode);
+      }
+
+      if (!monthNode.tours.some((existing) => existing.id === pkg.id)) {
+        monthNode.tours.push({
+          ...pkg,
+          travelYear: target.year,
+          travelMonth: target.month,
+        });
+      }
+    }
   }
 
   // 4. Sort years ascending, months ascending, tours chronologically

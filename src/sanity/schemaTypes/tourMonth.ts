@@ -99,6 +99,18 @@ export default {
       rows: 2,
       description: 'Shown when visitors select this month (especially helpful for Coming Soon months).',
     },
+    {
+      name: 'packages',
+      title: 'Tour Packages for this Month',
+      type: 'array',
+      description: 'Add existing tour packages or create new ones for this month. They will automatically appear under this Year & Month on the website.',
+      of: [
+        {
+          type: 'reference',
+          to: [{ type: 'tourPackage' }],
+        },
+      ],
+    },
   ],
   orderings: [
     {

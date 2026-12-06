@@ -63,6 +63,7 @@ export interface TourMonthItem {
   isVisible: boolean;
   badgeText?: string;
   description?: string;
+  packages?: TourPackage[];
 }
 
 export interface DestinationItem {
@@ -82,12 +83,25 @@ export interface DestinationItem {
 function mapSanityPackage(pkg: any): TourPackage {
   const parsedStart = pkg.startDate ? new Date(pkg.startDate) : null;
   const validStart = parsedStart && !Number.isNaN(parsedStart.getTime()) ? parsedStart : null;
+  const scheduledMonths = Array.isArray(pkg.scheduledMonths)
+    ? pkg.scheduledMonths
+        .filter((m: any) => typeof m.year === 'number' && typeof m.monthNumber === 'number')
+        .map((m: any) => ({
+          year: m.year,
+          monthNumber: m.monthNumber,
+          status: m.status,
+        }))
+    : undefined;
+
+  const firstScheduled = scheduledMonths && scheduledMonths.length > 0 ? scheduledMonths[0] : undefined;
   const travelYear =
     pkg.yearRef?.year ??
     pkg.monthRef?.year ??
+    firstScheduled?.year ??
     (validStart ? validStart.getUTCFullYear() : undefined);
   const travelMonth =
     pkg.monthRef?.monthNumber ??
+    firstScheduled?.monthNumber ??
     (validStart ? validStart.getUTCMonth() + 1 : undefined);
 
   return {
@@ -102,6 +116,7 @@ function mapSanityPackage(pkg: any): TourPackage {
     featured: pkg.featured ?? false,
     travelYear,
     travelMonth,
+    scheduledMonths,
     monthId: pkg.monthRef?._id,
     yearId: pkg.yearRef?._id,
     monthStatus: pkg.monthRef?.status,
@@ -388,6 +403,11 @@ export class ContentService {
               isVisible: m.isVisible !== false,
               badgeText: m.badgeText,
               description: m.description,
+              packages: Array.isArray(m.packages)
+                ? m.packages
+                    .filter((p: any) => p && p.isAvailable !== false && p.bookingStatus !== 'hidden')
+                    .map(mapSanityPackage)
+                : [],
             }));
         }
       } catch (err) {

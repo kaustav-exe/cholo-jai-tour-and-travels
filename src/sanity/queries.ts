@@ -33,6 +33,12 @@ export const allPackagesQuery = `*[_type == "tourPackage" && isAvailable != fals
     isVisible,
     "year": yearRef->year
   },
+  "scheduledMonths": *[_type == "tourMonth" && references(^._id) && isVisible != false && status != "hidden" && yearRef->isActive != false] | order(yearRef->year asc, monthNumber asc) {
+    _id,
+    monthNumber,
+    status,
+    "year": yearRef->year
+  },
   startDate,
   endDate,
   availableSeats,
@@ -85,6 +91,12 @@ export const packageByIdQuery = `*[_type == "tourPackage" && (slug.current == $i
     monthNumber,
     status,
     isVisible,
+    "year": yearRef->year
+  },
+  "scheduledMonths": *[_type == "tourMonth" && references(^._id) && isVisible != false && status != "hidden" && yearRef->isActive != false] | order(yearRef->year asc, monthNumber asc) {
+    _id,
+    monthNumber,
+    status,
     "year": yearRef->year
   },
   startDate,
@@ -253,7 +265,39 @@ export const tourMonthsQuery = `*[_type == "tourMonth" && isVisible != false && 
   description,
   "yearId": yearRef->_id,
   "year": yearRef->year,
-  "yearActive": yearRef->isActive
+  "yearActive": yearRef->isActive,
+  "packages": packages[]-> {
+    _id,
+    title,
+    "slug": coalesce(slug.current, packageId),
+    packageId,
+    destination,
+    "destinationRef": destinationRef-> {
+      "id": _id,
+      name,
+      "slug": slug.current,
+      region,
+      searchKeywords
+    },
+    startDate,
+    endDate,
+    availableSeats,
+    bookingStatus,
+    isAvailable,
+    searchKeywords,
+    duration,
+    price,
+    originalPrice,
+    shortDescription,
+    "image": coalesce(image.asset->url, imageUrl, "/images/hero_andaman_1783678485939.png"),
+    featured,
+    rating,
+    reviewsCount,
+    nextDate,
+    stayBreakdown,
+    seasonalPricing,
+    pricingNote
+  }
 }`;
 
 export const destinationsQuery = `*[_type == "destination" && isActive != false] | order(sortOrder asc, name asc) {

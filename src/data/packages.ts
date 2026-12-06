@@ -54,6 +54,11 @@ export interface TourPackage {
   // Dynamic Calendar & Destination Relations
   travelYear?: number;
   travelMonth?: number; // 1-12
+  scheduledMonths?: Array<{
+    year: number;
+    monthNumber: number;
+    status?: TourBookingStatus;
+  }>;
   monthId?: string;
   yearId?: string;
   monthStatus?: TourBookingStatus;
