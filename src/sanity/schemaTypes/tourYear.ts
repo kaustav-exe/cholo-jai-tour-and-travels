@@ -35,6 +35,18 @@ export default {
       rows: 2,
       description: 'Short note displayed under this year heading on the website.',
     },
+    {
+      name: 'months',
+      title: 'Months in this Year',
+      type: 'array',
+      description: 'Add or create the months you want to publish for this year (automatically sorted Jan–Dec on the website). Inside each month, you can add its tour packages.',
+      of: [
+        {
+          type: 'reference',
+          to: [{ type: 'tourMonth' }],
+        },
+      ],
+    },
   ],
   orderings: [
     {

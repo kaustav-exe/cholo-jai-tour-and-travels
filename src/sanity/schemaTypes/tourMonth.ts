@@ -42,11 +42,10 @@ export default {
   fields: [
     {
       name: 'yearRef',
-      title: 'Associated Year',
+      title: 'Associated Year (Optional if added inside a Tour Year)',
       type: 'reference',
       to: [{ type: 'tourYear' }],
-      description: 'Select the year this month belongs to (e.g. 2027 or 2028).',
-      validation: (Rule: any) => Rule.required().error('Please select a Tour Year.'),
+      description: 'Select the year this month belongs to (e.g. 2027 or 2028). Optional if you already added this month inside a Tour Year.',
     },
     {
       name: 'monthNumber',

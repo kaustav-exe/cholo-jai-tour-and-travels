@@ -146,8 +146,14 @@ export function buildTourCalendar(
   // Track configured months by "YYYY-MM"
   const monthMap = new Map<string, CalendarMonthNode>();
 
+  // Combine months embedded inside TourYear.months[] and standalone TourMonth documents
+  const combinedMonths: TourMonthItem[] = [
+    ...tourYears.flatMap((y) => (y.isActive !== false ? y.months || [] : [])),
+    ...tourMonths,
+  ];
+
   // 2. Register explicitly configured visible months (including Coming Soon with 0 tours)
-  for (const m of tourMonths) {
+  for (const m of combinedMonths) {
     if (!m.isVisible || m.status === 'hidden') continue;
     if (isPastYearMonth(m.year, m.monthNumber, now)) continue;
 
@@ -155,34 +161,37 @@ export function buildTourCalendar(
     const key = `${m.year}-${String(m.monthNumber).padStart(2, '0')}`;
     const monthName = getMonthNameFromNumber(m.monthNumber);
 
-    const initialTours: TourPackage[] = [];
-    const seenIds = new Set<string>();
+    let monthNode = monthMap.get(key);
+    if (!monthNode) {
+      monthNode = {
+        key,
+        year: m.year,
+        monthNumber: m.monthNumber,
+        monthName,
+        shortMonth: monthName.slice(0, 3),
+        status: m.status,
+        badgeText: m.badgeText,
+        description: m.description,
+        tours: [],
+      };
+      monthMap.set(key, monthNode);
+      yearNode.months.push(monthNode);
+    } else {
+      monthNode.badgeText = monthNode.badgeText || m.badgeText;
+      monthNode.description = monthNode.description || m.description;
+    }
+
+    const seenIds = new Set(monthNode.tours.map((t) => t.id));
     for (const mp of m.packages || []) {
       if (!mp || !mp.id || seenIds.has(mp.id)) continue;
-      // Only check explicit startDate/endDate/hidden for month-attached packages
       if (mp.bookingStatus === 'hidden') continue;
       seenIds.add(mp.id);
-      initialTours.push({
+      monthNode.tours.push({
         ...mp,
         travelYear: m.year,
         travelMonth: m.monthNumber,
       });
     }
-
-    const monthNode: CalendarMonthNode = {
-      key,
-      year: m.year,
-      monthNumber: m.monthNumber,
-      monthName,
-      shortMonth: monthName.slice(0, 3),
-      status: m.status,
-      badgeText: m.badgeText,
-      description: m.description,
-      tours: initialTours,
-    };
-
-    monthMap.set(key, monthNode);
-    yearNode.months.push(monthNode);
   }
 
   // 3. Assign upcoming scheduled tours to their Year & Month automatically (supporting both monthRef & scheduledMonths)

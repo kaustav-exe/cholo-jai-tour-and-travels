@@ -50,6 +50,7 @@ export interface TourYearItem {
   title?: string;
   isActive: boolean;
   description?: string;
+  months?: TourMonthItem[];
 }
 
 export type MonthStatus = 'available' | 'coming_soon' | 'fully_booked' | 'hidden';
@@ -149,6 +150,28 @@ function mapSanityPackage(pkg: any): TourPackage {
     itinerary: pkg.itinerary,
     bookingProcess: pkg.bookingProcess,
     importantNotes: pkg.importantNotes,
+  };
+}
+
+function mapSanityMonth(m: any, fallbackYear?: number, fallbackYearId?: string): TourMonthItem | null {
+  const yr = typeof m?.year === 'number' ? m.year : fallbackYear;
+  if (!m || typeof yr !== 'number' || typeof m.monthNumber !== 'number') return null;
+  if (m.yearActive === false || m.isVisible === false || m.status === 'hidden') return null;
+
+  return {
+    id: m._id,
+    yearId: m.yearId || fallbackYearId || '',
+    year: yr,
+    monthNumber: m.monthNumber,
+    status: (m.status || 'available') as MonthStatus,
+    isVisible: m.isVisible !== false,
+    badgeText: m.badgeText,
+    description: m.description,
+    packages: Array.isArray(m.packages)
+      ? m.packages
+          .filter((p: any) => p && p.isAvailable !== false && p.bookingStatus !== 'hidden')
+          .map(mapSanityPackage)
+      : [],
   };
 }
 
@@ -368,6 +391,11 @@ export class ContentService {
               title: y.title,
               isActive: y.isActive !== false,
               description: y.description,
+              months: Array.isArray(y.months)
+                ? y.months
+                    .map((m: any) => mapSanityMonth(m, y.year, y._id))
+                    .filter((m: TourMonthItem | null): m is TourMonthItem => m !== null)
+                : [],
             }));
         }
       } catch (err) {
@@ -386,29 +414,8 @@ export class ContentService {
         const months = await sanityClient.fetch(tourMonthsQuery);
         if (Array.isArray(months)) {
           return months
-            .filter(
-              (m: any) =>
-                typeof m.year === 'number' &&
-                typeof m.monthNumber === 'number' &&
-                m.yearActive !== false &&
-                m.isVisible !== false &&
-                m.status !== 'hidden'
-            )
-            .map((m: any) => ({
-              id: m._id,
-              yearId: m.yearId,
-              year: m.year,
-              monthNumber: m.monthNumber,
-              status: (m.status || 'available') as MonthStatus,
-              isVisible: m.isVisible !== false,
-              badgeText: m.badgeText,
-              description: m.description,
-              packages: Array.isArray(m.packages)
-                ? m.packages
-                    .filter((p: any) => p && p.isAvailable !== false && p.bookingStatus !== 'hidden')
-                    .map(mapSanityPackage)
-                : [],
-            }));
+            .map((m: any) => mapSanityMonth(m))
+            .filter((m: TourMonthItem | null): m is TourMonthItem => m !== null);
         }
       } catch (err) {
         console.warn('[ContentService] Sanity fetch failed for tourMonths:', err);

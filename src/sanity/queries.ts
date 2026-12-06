@@ -248,12 +248,54 @@ export const faqsQuery = `*[_type == "faq"] | order(sortOrder asc) {
   category
 }`;
 
+const monthPackagesProjection = `packages[]-> {
+  _id,
+  title,
+  "slug": coalesce(slug.current, packageId),
+  packageId,
+  destination,
+  "destinationRef": destinationRef-> {
+    "id": _id,
+    name,
+    "slug": slug.current,
+    region,
+    searchKeywords
+  },
+  startDate,
+  endDate,
+  availableSeats,
+  bookingStatus,
+  isAvailable,
+  searchKeywords,
+  duration,
+  price,
+  originalPrice,
+  shortDescription,
+  "image": coalesce(image.asset->url, imageUrl, "/images/hero_andaman_1783678485939.png"),
+  featured,
+  rating,
+  reviewsCount,
+  nextDate,
+  stayBreakdown,
+  seasonalPricing,
+  pricingNote
+}`;
+
 export const tourYearsQuery = `*[_type == "tourYear" && isActive != false] | order(year asc) {
   _id,
   year,
   title,
   isActive,
-  description
+  description,
+  "months": months[]-> {
+    _id,
+    monthNumber,
+    status,
+    isVisible,
+    badgeText,
+    description,
+    "packages": ${monthPackagesProjection}
+  }
 }`;
 
 export const tourMonthsQuery = `*[_type == "tourMonth" && isVisible != false && status != "hidden"] | order(yearRef->year asc, monthNumber asc) {
@@ -266,38 +308,7 @@ export const tourMonthsQuery = `*[_type == "tourMonth" && isVisible != false && 
   "yearId": yearRef->_id,
   "year": yearRef->year,
   "yearActive": yearRef->isActive,
-  "packages": packages[]-> {
-    _id,
-    title,
-    "slug": coalesce(slug.current, packageId),
-    packageId,
-    destination,
-    "destinationRef": destinationRef-> {
-      "id": _id,
-      name,
-      "slug": slug.current,
-      region,
-      searchKeywords
-    },
-    startDate,
-    endDate,
-    availableSeats,
-    bookingStatus,
-    isAvailable,
-    searchKeywords,
-    duration,
-    price,
-    originalPrice,
-    shortDescription,
-    "image": coalesce(image.asset->url, imageUrl, "/images/hero_andaman_1783678485939.png"),
-    featured,
-    rating,
-    reviewsCount,
-    nextDate,
-    stayBreakdown,
-    seasonalPricing,
-    pricingNote
-  }
+  "packages": ${monthPackagesProjection}
 }`;
 
 export const destinationsQuery = `*[_type == "destination" && isActive != false] | order(sortOrder asc, name asc) {
