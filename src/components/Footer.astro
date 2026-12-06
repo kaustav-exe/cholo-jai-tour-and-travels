@@ -52,10 +52,30 @@ const siteConfig = await ContentService.getSiteSettings();
             <Mail size={18} class="icon" />
             <span>{siteConfig.email}</span>
           </li>
-          <li>
-            <Share2 size={18} class="icon" />
-            <a href={siteConfig.socials.facebook} target="_blank" rel="noopener noreferrer" style="color: inherit; opacity: 0.9; text-decoration: none;">Facebook Page</a>
-          </li>
+          {siteConfig.socials?.facebook && siteConfig.socials.facebook !== '#' && (
+            <li>
+              <Share2 size={18} class="icon" />
+              <a href={siteConfig.socials.facebook} target="_blank" rel="noopener noreferrer" style="color: inherit; opacity: 0.9; text-decoration: none;">Facebook Page</a>
+            </li>
+          )}
+          {siteConfig.socials?.instagram && siteConfig.socials.instagram !== '#' && (
+            <li>
+              <Share2 size={18} class="icon" />
+              <a href={siteConfig.socials.instagram} target="_blank" rel="noopener noreferrer" style="color: inherit; opacity: 0.9; text-decoration: none;">Instagram</a>
+            </li>
+          )}
+          {siteConfig.socials?.youtube && siteConfig.socials.youtube !== '#' && (
+            <li>
+              <Share2 size={18} class="icon" />
+              <a href={siteConfig.socials.youtube} target="_blank" rel="noopener noreferrer" style="color: inherit; opacity: 0.9; text-decoration: none;">YouTube Channel</a>
+            </li>
+          )}
+          {siteConfig.socials?.twitter && siteConfig.socials.twitter !== '#' && (
+            <li>
+              <Share2 size={18} class="icon" />
+              <a href={siteConfig.socials.twitter} target="_blank" rel="noopener noreferrer" style="color: inherit; opacity: 0.9; text-decoration: none;">Twitter / X</a>
+            </li>
+          )}
         </ul>
       </div>
     </div>
