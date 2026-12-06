@@ -29,7 +29,7 @@ const aboutData = siteSettings.aboutSummary || {
     <div class="container">
       <div class="about-grid">
         <div class="about-content">
-          <h2 class="section-title">Welcome to Cholo Jai Tour & Travels</h2>
+          <h2 class="section-title">Welcome to {siteSettings.name}</h2>
           <p class="lead-text">
             We believe that travel is the only thing you buy that makes you richer. Our goal is to craft the perfect itinerary that lets you focus on creating memories while we handle the details.
           </p>
@@ -38,7 +38,7 @@ const aboutData = siteSettings.aboutSummary || {
           </p>
           
           <div class="experience-box">
-            <span class="exp-number">10+</span>
+            <span class="exp-number">{aboutData.experienceYears || '10+'}</span>
             <span class="exp-text">Years of<br/>Experience</span>
           </div>
         </div>

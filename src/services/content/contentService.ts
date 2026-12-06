@@ -17,6 +17,49 @@ import { siteConfig as staticSiteConfig, aboutData as staticAboutData } from '..
 import { facebookReels as staticFacebookReels, type FacebookReel } from '../../data/facebookReels';
 import { galleryImages as staticGalleryImages, type GalleryImage } from '../../data/gallery';
 
+export interface HomepageData {
+  title?: string;
+  heroSlides?: Array<{
+    tagline?: string;
+    title?: string;
+    subtext?: string;
+    package?: any;
+    customImageUrl?: string;
+    primaryButtonText?: string;
+    secondaryButtonText?: string;
+  }>;
+  promotionalBanner?: {
+    enabled?: boolean;
+    badge?: string;
+    headline?: string;
+    subtext?: string;
+    package?: any;
+    ctaText?: string;
+  };
+  popularDestinationsSection?: {
+    heading?: string;
+    subtitle?: string;
+    packages?: any[];
+  };
+  featuredPackagesSection?: {
+    badge?: string;
+    heading?: string;
+    subtitle?: string;
+    packages?: any[];
+  };
+  whyChooseUsSection?: Array<{
+    icon?: string;
+    title?: string;
+    description?: string;
+  }>;
+  ctaSection?: {
+    heading?: string;
+    subheading?: string;
+    buttonText?: string;
+    whatsappMessage?: string;
+  };
+}
+
 export interface SiteSettingsData {
   name: string;
   phoneNumbers: string[];
@@ -176,6 +219,21 @@ function mapSanityMonth(m: any, fallbackYear?: number, fallbackYearId?: string):
 }
 
 export class ContentService {
+  /**
+   * Fetch Homepage CMS sections
+   */
+  static async getHomepage(): Promise<HomepageData | null> {
+    if (isSanityConfigured && sanityClient) {
+      try {
+        const data = await sanityClient.fetch(homepageQuery);
+        if (data) return data;
+      } catch (err) {
+        console.warn('[ContentService] Sanity fetch failed for homepage:', err);
+      }
+    }
+    return null;
+  }
+
   /**
    * Fetch site settings with static fallback
    */

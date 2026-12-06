@@ -10,15 +10,91 @@ import { buildTourCalendar } from '../utils/tourCalendar';
 import { getPackagePriceForMonth, getCurrentMonthName, getWhatsAppBookingUrl } from '../utils/pricing';
 import { Shield, Award, Map, Users, ArrowRight, Calendar, Sparkles } from 'lucide-astro';
 
-const [allPackages, siteSettings, tourYears, tourMonths, destinations] = await Promise.all([
+const [allPackages, siteSettings, tourYears, tourMonths, destinations, homepageData, testimonials, faqs] = await Promise.all([
   ContentService.getAllPackages(),
   ContentService.getSiteSettings(),
   ContentService.getTourYears(),
   ContentService.getTourMonths(),
   ContentService.getDestinations(),
+  ContentService.getHomepage(),
+  ContentService.getTestimonials(),
+  ContentService.getFaqs(),
 ]);
 
 const tourCalendar = buildTourCalendar(tourYears, tourMonths, allPackages);
+const currentMonth = getCurrentMonthName();
+
+// Promotional Banner (from Homepage CMS -> SiteSettings announcementBanner -> Andaman default)
+const promo = homepageData?.promotionalBanner;
+const showPromoBanner = promo ? promo.enabled !== false : true;
+const promoPkgRef = promo?.package;
+const promoPkgId = promoPkgRef?.slug || promoPkgRef?.packageId || promoPkgRef?._id;
+const andamanPkg = (promoPkgId ? allPackages.find(p => p.id === promoPkgId) : undefined) || allPackages.find(p => p.id === 'andaman-6n7d') || allPackages[0];
+const andamanPricing = getPackagePriceForMonth(andamanPkg);
+const promoHeadline =
+  promo?.headline ||
+  (siteSettings.announcementBanner?.enabled ? siteSettings.announcementBanner.headline : '') ||
+  `${currentMonth} Special Offer — ${andamanPkg.title} (${andamanPkg.duration})`;
+const promoSubtext =
+  promo?.subtext ||
+  (siteSettings.announcementBanner?.enabled ? siteSettings.announcementBanner.subtext : '') ||
+  `${currentMonth} departures available from ${andamanPricing.formattedPrice} / person (Includes Flight, AC Hotels, Cruise & Meals)`;
+const promoCtaText = promo?.ctaText || `Book ${currentMonth} Fare →`;
+const andamanWaUrl = getWhatsAppBookingUrl(andamanPkg.title, currentMonth, andamanPricing.formattedPrice);
+
+// Popular destinations mapping with live pricing (from Homepage CMS or fallback)
+const cmsPopularPackages = homepageData?.popularDestinationsSection?.packages;
+const popularIds = ['andaman-6n7d', 'pkg-1', 'pkg-4', 'pkg-5', 'pkg-10', 'pkg-9'];
+const popularDestinations = (
+  cmsPopularPackages && cmsPopularPackages.length > 0
+    ? cmsPopularPackages.map((cp: any) => {
+        const cid = cp.slug || cp.packageId || cp._id;
+        return allPackages.find((p) => p.id === cid) || cp;
+      })
+    : popularIds.map((id) => allPackages.find((p) => p.id === id)).filter(Boolean)
+)
+  .map((pkg: any) => {
+    if (!pkg) return null;
+    const pricing = getPackagePriceForMonth(pkg);
+    return { pkg: { ...pkg, id: pkg.id || pkg.slug || pkg.packageId || pkg._id }, pricing };
+  })
+  .filter(Boolean);
+
+const popularHeading = homepageData?.popularDestinationsSection?.heading || 'Popular Destinations';
+const popularSubtitle = homepageData?.popularDestinationsSection?.subtitle || `Dynamic seasonal rates for ${currentMonth} departures`;
+
+// Featured Tour Packages (from Homepage CMS or fallback to top 4)
+const cmsFeatured = homepageData?.featuredPackagesSection;
+const featuredBadge = cmsFeatured?.badge || 'Upcoming Departures';
+const featuredHeading = cmsFeatured?.heading || 'Featured Tour Packages';
+const featuredSubtitle = cmsFeatured?.subtitle || `Hand-picked upcoming destinations with seasonal pricing for ${currentMonth}`;
+const featuredPackages =
+  cmsFeatured?.packages && cmsFeatured.packages.length > 0
+    ? cmsFeatured.packages.map((cp: any) => {
+        const cid = cp.slug || cp.packageId || cp._id;
+        return allPackages.find((p) => p.id === cid) || { ...cp, id: cid };
+      })
+    : allPackages.slice(0, 4);
+
+// Why Choose Us (from Homepage CMS or default)
+const whyChooseUsItems =
+  homepageData?.whyChooseUsSection && homepageData.whyChooseUsSection.length > 0
+    ? homepageData.whyChooseUsSection
+    : [
+        { icon: 'Shield', title: 'Safe Travel', description: 'Your safety is our top priority. We ensure secure and comfortable journeys.' },
+        { icon: 'Award', title: 'Premium Quality', description: "We don't compromise on quality. Best hotels and transport guaranteed." },
+        { icon: 'Map', title: 'Expert Guides', description: 'Learn about your destinations with our experienced local tour guides.' },
+        { icon: 'Users', title: 'Family Friendly', description: 'Packages designed for all age groups to enjoy together seamlessly.' },
+      ];
+
+// CTA Section (from Homepage CMS or default)
+const ctaHeading = homepageData?.ctaSection?.heading || 'Ready for your next adventure?';
+const ctaSubheading = homepageData?.ctaSection?.subheading || 'Contact us today and let us plan the perfect holiday for you.';
+const ctaButtonText = homepageData?.ctaSection?.buttonText || 'Book on WhatsApp';
+const ctaWaMessage = homepageData?.ctaSection?.whatsappMessage || `Hi, I want to book a tour with ${siteSettings.name}!`;
+const ctaBaseWa = siteSettings.socials?.whatsapp || 'https://wa.me/919830905332';
+const ctaWaUrl = `${ctaBaseWa}${ctaBaseWa.includes('?') ? '&' : '?'}text=${encodeURIComponent(ctaWaMessage)}`;
+// Resolve Andaman 6N/7D package for dynamic seasonal banner
 const aboutData = siteSettings.aboutSummary || {
   stats: [
     { label: "Happy Customers", value: "10k+" },
@@ -27,21 +103,6 @@ const aboutData = siteSettings.aboutSummary || {
     { label: "Expert Guides", value: "20+" }
   ]
 };
-
-// Resolve Andaman 6N/7D package for dynamic seasonal banner
-const andamanPkg = allPackages.find(p => p.id === 'andaman-6n7d') || allPackages[0];
-const andamanPricing = getPackagePriceForMonth(andamanPkg);
-const currentMonth = getCurrentMonthName();
-const andamanWaUrl = getWhatsAppBookingUrl(andamanPkg.title, currentMonth, andamanPricing.formattedPrice);
-
-// Popular destinations mapping with live pricing
-const popularIds = ['andaman-6n7d', 'pkg-1', 'pkg-4', 'pkg-5', 'pkg-10', 'pkg-9'];
-const popularDestinations = popularIds.map(id => {
-  const pkg = allPackages.find(p => p.id === id);
-  if (!pkg) return null;
-  const pricing = getPackagePriceForMonth(pkg);
-  return { pkg, pricing };
-}).filter(Boolean);
 
 // JSON-LD Schema for SEO
 const schemaData = {
@@ -71,29 +132,27 @@ const schemaData = {
   <HeroSlider />
 
   <!-- Dynamic Seasonal Promotional Banner -->
-  <div class="book-banner">
-    <div class="container book-banner-inner">
-      <div class="book-banner-text">
-        <span class="book-banner-icon"><Sparkles size={20} class="sparkle-icon" /></span>
-        <div>
-          <strong class="banner-headline">
-            {currentMonth} Special Offer — {andamanPkg.title} ({andamanPkg.duration})
-          </strong>
-          <span class="banner-subtext">
-            {currentMonth} departures available from <strong>{andamanPricing.formattedPrice} / person</strong> (Includes Flight, AC Hotels, Cruise & Meals)
-          </span>
+  {showPromoBanner && (
+    <div class="book-banner">
+      <div class="container book-banner-inner">
+        <div class="book-banner-text">
+          <span class="book-banner-icon"><Sparkles size={20} class="sparkle-icon" /></span>
+          <div>
+            <strong class="banner-headline">{promoHeadline}</strong>
+            <span class="banner-subtext">{promoSubtext}</span>
+          </div>
+        </div>
+        <div class="banner-actions">
+          <a href={`/packages/${andamanPkg.id}`} class="book-banner-btn-secondary">
+            View Package
+          </a>
+          <a href={andamanWaUrl} target="_blank" rel="noopener" class="book-banner-btn">
+            {promoCtaText}
+          </a>
         </div>
       </div>
-      <div class="banner-actions">
-        <a href={`/packages/${andamanPkg.id}`} class="book-banner-btn-secondary">
-          View Package
-        </a>
-        <a href={andamanWaUrl} target="_blank" rel="noopener" class="book-banner-btn">
-          Book {currentMonth} Fare →
-        </a>
-      </div>
     </div>
-  </div>
+  )}
 
   <!-- Booking Modal -->
   <div class="modal-overlay" id="booking-modal" aria-hidden="true">
@@ -163,8 +222,8 @@ const schemaData = {
   <section class="section" id="destinations">
     <div class="dest-header container">
       <div>
-        <h2>Popular Destinations</h2>
-        <p>Dynamic seasonal rates for {currentMonth} departures</p>
+        <h2>{popularHeading}</h2>
+        <p>{popularSubtitle}</p>
       </div>
       <a href="/packages" class="dest-all-link">View All Tours →</a>
     </div>
@@ -194,12 +253,12 @@ const schemaData = {
   <section class="section bg-light" id="featured-tours">
     <div class="container">
       <div class="section-header text-center scroll-anim">
-        <span class="badge badge-primary">Upcoming Departures</span>
-        <h2>Featured Tour Packages</h2>
-        <p>Hand-picked upcoming destinations with seasonal pricing for {currentMonth}</p>
+        <span class="badge badge-primary">{featuredBadge}</span>
+        <h2>{featuredHeading}</h2>
+        <p>{featuredSubtitle}</p>
       </div>
       <div class="grid grid-4 tours-grid">
-        {allPackages.slice(0, 4).map((pkg, i) => (
+        {featuredPackages.map((pkg: any, i: number) => (
           <div class="tour-wrap scroll-anim" style={`--i:${i}`}>
             <PackageCard pkg={pkg} />
           </div>
@@ -225,26 +284,15 @@ const schemaData = {
         <p>We provide the best travel experiences with premium services</p>
       </div>
       <div class="grid grid-4 features-grid">
-        <div class="feature-card scroll-anim" style="--i:0">
-          <div class="feature-icon"><Shield size={32} /></div>
-          <h3>Safe Travel</h3>
-          <p>Your safety is our top priority. We ensure secure and comfortable journeys.</p>
-        </div>
-        <div class="feature-card scroll-anim" style="--i:1">
-          <div class="feature-icon"><Award size={32} /></div>
-          <h3>Premium Quality</h3>
-          <p>We don't compromise on quality. Best hotels and transport guaranteed.</p>
-        </div>
-        <div class="feature-card scroll-anim" style="--i:2">
-          <div class="feature-icon"><Map size={32} /></div>
-          <h3>Expert Guides</h3>
-          <p>Learn about your destinations with our experienced local tour guides.</p>
-        </div>
-        <div class="feature-card scroll-anim" style="--i:3">
-          <div class="feature-icon"><Users size={32} /></div>
-          <h3>Family Friendly</h3>
-          <p>Packages designed for all age groups to enjoy together seamlessly.</p>
-        </div>
+        {whyChooseUsItems.map((item, i) => (
+          <div class="feature-card scroll-anim" style={`--i:${i}`}>
+            <div class="feature-icon">
+              {item.icon === 'Award' ? <Award size={32} /> : item.icon === 'Map' ? <Map size={32} /> : item.icon === 'Users' ? <Users size={32} /> : <Shield size={32} />}
+            </div>
+            <h3>{item.title}</h3>
+            <p>{item.description}</p>
+          </div>
+        ))}
       </div>
     </div>
   </section>
@@ -263,12 +311,66 @@ const schemaData = {
     </div>
   </section>
 
+  <!-- Testimonials & Reviews (Sanity CMS) -->
+  {testimonials && testimonials.length > 0 && (
+    <section class="section bg-light" id="testimonials">
+      <div class="container">
+        <div class="section-header text-center scroll-anim">
+          <span class="badge badge-primary">Traveler Stories</span>
+          <h2>What Our Travelers Say</h2>
+          <p>Verified reviews from families and travelers who explored with us</p>
+        </div>
+        <div class="grid grid-3" style="gap: 24px;">
+          {testimonials.slice(0, 6).map((rev: any) => (
+            <article style="background:#fff;padding:24px;border-radius:16px;border:1px solid #e2e8f0;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:12px;">
+              <div style="color:#f59e0b;font-size:1rem;letter-spacing:2px;">
+                {'★'.repeat(Math.max(1, Math.min(5, rev.rating || 5)))}
+              </div>
+              <p style="color:var(--c-text);font-size:0.95rem;line-height:1.6;flex:1;">"{rev.comment}"</p>
+              <div style="border-top:1px solid #f1f5f9;padding-top:12px;">
+                <strong style="color:var(--c-primary);display:block;">{rev.name}</strong>
+                <span style="font-size:0.82rem;color:var(--c-text-muted);">
+                  {rev.location || 'Guest'}{rev.tourPackage ? ` • ${rev.tourPackage}` : ''}
+                </span>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- FAQs (Sanity CMS) -->
+  {faqs && faqs.length > 0 && (
+    <section class="section" id="faqs">
+      <div class="container" style="max-width: 860px;">
+        <div class="section-header text-center scroll-anim">
+          <span class="badge badge-primary">Help &amp; Support</span>
+          <h2>Frequently Asked Questions</h2>
+          <p>Everything you need to know before booking your next tour</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          {faqs.map((faq: any) => (
+            <details style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px 20px;box-shadow:var(--shadow-sm);">
+              <summary style="font-weight:700;color:var(--c-primary);cursor:pointer;font-family:var(--f-heading);font-size:1rem;">
+                {faq.question}
+              </summary>
+              <p style="margin-top:10px;color:var(--c-text-muted);font-size:0.94rem;line-height:1.6;">
+                {faq.answer}
+              </p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
   <!-- CTA -->
   <section class="section cta-section">
     <div class="container text-center scroll-anim">
-      <h2>Ready for your next adventure?</h2>
-      <p>Contact us today and let us plan the perfect holiday for you.</p>
-      <a href="https://wa.me/919830905332?text=Hi%2C%20I%20want%20to%20book%20a%20tour%20with%20Cholo%20Jai%20Tour%20%26%20Travels!" target="_blank" rel="noopener" class="btn btn-primary cta-btn">Book on WhatsApp</a>
+      <h2>{ctaHeading}</h2>
+      <p>{ctaSubheading}</p>
+      <a href={ctaWaUrl} target="_blank" rel="noopener" class="btn btn-primary cta-btn">{ctaButtonText}</a>
     </div>
   </section>
 </BaseLayout>

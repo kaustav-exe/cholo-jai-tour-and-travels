@@ -45,13 +45,33 @@ const siteConfig = await ContentService.getSiteSettings();
                 <p>{siteConfig.email}</p>
               </div>
             </li>
-            <li>
-              <div class="icon-box"><Share2 size={24} /></div>
-              <div class="info-details">
-                <h3>Facebook</h3>
-                <p><a href={siteConfig.socials.facebook} target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">Visit Facebook Page</a></p>
-              </div>
-            </li>
+            {siteConfig.socials?.facebook && siteConfig.socials.facebook !== '#' && (
+              <li>
+                <div class="icon-box"><Share2 size={24} /></div>
+                <div class="info-details">
+                  <h3>Facebook</h3>
+                  <p><a href={siteConfig.socials.facebook} target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">Visit Facebook Page</a></p>
+                </div>
+              </li>
+            )}
+            {siteConfig.socials?.instagram && siteConfig.socials.instagram !== '#' && (
+              <li>
+                <div class="icon-box"><Share2 size={24} /></div>
+                <div class="info-details">
+                  <h3>Instagram</h3>
+                  <p><a href={siteConfig.socials.instagram} target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">Visit Instagram Profile</a></p>
+                </div>
+              </li>
+            )}
+            {siteConfig.socials?.youtube && siteConfig.socials.youtube !== '#' && (
+              <li>
+                <div class="icon-box"><Share2 size={24} /></div>
+                <div class="info-details">
+                  <h3>YouTube</h3>
+                  <p><a href={siteConfig.socials.youtube} target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">Visit YouTube Channel</a></p>
+                </div>
+              </li>
+            )}
           </ul>
 
           <div class="whatsapp-card">

@@ -2,13 +2,10 @@
 import { ContentService } from '../services/content/contentService';
 import { getPackagePriceForMonth, getWhatsAppBookingUrl } from '../utils/pricing';
 
-const allPackages = await ContentService.getAllPackages();
-
-// Select key featured packages for the hero slider
-const featuredIds = ['andaman-6n7d', 'pkg-1', 'pkg-2', 'pkg-5', 'pkg-4'];
-const heroPackages = featuredIds
-  .map(id => allPackages.find(p => p.id === id))
-  .filter(Boolean);
+const [allPackages, homepageData] = await Promise.all([
+  ContentService.getAllPackages(),
+  ContentService.getHomepage(),
+]);
 
 const taglines: Record<string, string> = {
   'andaman-6n7d': 'Emerald Islands & Coral Reefs',
@@ -17,41 +14,97 @@ const taglines: Record<string, string> = {
   'pkg-5': "God's Own Country",
   'pkg-4': 'Royal Palaces & Desert Dunes'
 };
+
+interface ResolvedSlide {
+  image: string;
+  tagline: string;
+  title: string;
+  priceText: string;
+  durationText: string;
+  detailsUrl: string;
+  waUrl: string;
+  primaryButtonText: string;
+  secondaryButtonText: string;
+}
+
+let slides: ResolvedSlide[] = [];
+
+if (homepageData?.heroSlides && homepageData.heroSlides.length > 0) {
+  slides = homepageData.heroSlides.map((s) => {
+    const pkg = s.package;
+    const pkgId = pkg?.slug || pkg?.packageId || pkg?._id;
+    const matchedPkg = pkgId ? allPackages.find((p) => p.id === pkgId) : undefined;
+    const effectivePkg = matchedPkg || pkg;
+    const pricing = effectivePkg ? getPackagePriceForMonth(effectivePkg) : null;
+    const title = s.title || effectivePkg?.title || 'Cholo Jai Tour & Travels';
+    const priceText = s.subtext || (pricing ? `${pricing.formattedPrice} / person (${pricing.monthName})` : '');
+    const durationText = effectivePkg?.duration || '';
+    const waUrl = getWhatsAppBookingUrl(
+      title,
+      pricing?.monthName || 'Upcoming',
+      pricing?.formattedPrice || ''
+    );
+    return {
+      image: s.customImageUrl || effectivePkg?.image || '/images/hero_andaman_1783678485939.png',
+      tagline: s.tagline || (pkgId && taglines[pkgId]) || 'Curated Travel Experience',
+      title,
+      priceText,
+      durationText,
+      detailsUrl: pkgId ? `/packages/${pkgId}` : '/packages',
+      waUrl,
+      primaryButtonText: s.primaryButtonText || 'View Package Details',
+      secondaryButtonText: s.secondaryButtonText || 'Book on WhatsApp',
+    };
+  });
+} else {
+  const featuredIds = ['andaman-6n7d', 'pkg-1', 'pkg-2', 'pkg-5', 'pkg-4'];
+  const heroPackages = featuredIds
+    .map((id) => allPackages.find((p) => p.id === id))
+    .filter(Boolean);
+
+  slides = heroPackages.map((pkg) => {
+    const pricing = getPackagePriceForMonth(pkg!);
+    return {
+      image: pkg!.image,
+      tagline: taglines[pkg!.id] || 'Curated Travel Experience',
+      title: pkg!.title,
+      priceText: `${pricing.formattedPrice} / person (${pricing.monthName})`,
+      durationText: pkg!.duration,
+      detailsUrl: `/packages/${pkg!.id}`,
+      waUrl: getWhatsAppBookingUrl(pkg!.title, pricing.monthName, pricing.formattedPrice),
+      primaryButtonText: 'View Package Details',
+      secondaryButtonText: 'Book on WhatsApp',
+    };
+  });
+}
 ---
 
 <section class="hero-slider-wrap" id="hero-slider">
   <div class="hs-track" id="hs-track">
-    {heroPackages.map((pkg, i) => {
-      if (!pkg) return null;
-      const pricing = getPackagePriceForMonth(pkg);
-      const waUrl = getWhatsAppBookingUrl(pkg.title, pricing.monthName, pricing.formattedPrice);
-      const tagline = taglines[pkg.id] || 'Curated Travel Experience';
-
-      return (
-        <div class={`hs-slide ${i === 0 ? 'active' : ''}`} data-index={i}>
-          <img src={pkg.image} alt={pkg.title} class="hs-bg" loading={i === 0 ? "eager" : "lazy"} />
-          <div class="hs-overlay"></div>
-          <div class="hs-caption">
-            <span class="hs-tagline">{tagline}</span>
-            <h1 class="hs-destination">{pkg.title}</h1>
-            <div class="hs-meta">
-              <span class="hs-price">{pricing.formattedPrice} <em>/ person ({pricing.monthName})</em></span>
-              <span class="hs-sep">•</span>
-              <span class="hs-duration">{pkg.duration}</span>
-            </div>
-            <div class="hs-btns">
-              <a href={`/packages/${pkg.id}`} class="hs-btn hs-btn-primary">View Package Details</a>
-              <a href={waUrl} target="_blank" rel="noopener" class="hs-btn hs-btn-outline">Book on WhatsApp</a>
-            </div>
+    {slides.map((slide, i) => (
+      <div class={`hs-slide ${i === 0 ? 'active' : ''}`} data-index={i}>
+        <img src={slide.image} alt={slide.title} class="hs-bg" loading={i === 0 ? "eager" : "lazy"} />
+        <div class="hs-overlay"></div>
+        <div class="hs-caption">
+          <span class="hs-tagline">{slide.tagline}</span>
+          <h1 class="hs-destination">{slide.title}</h1>
+          <div class="hs-meta">
+            {slide.priceText && <span class="hs-price">{slide.priceText}</span>}
+            {slide.priceText && slide.durationText && <span class="hs-sep">•</span>}
+            {slide.durationText && <span class="hs-duration">{slide.durationText}</span>}
+          </div>
+          <div class="hs-btns">
+            <a href={slide.detailsUrl} class="hs-btn hs-btn-primary">{slide.primaryButtonText}</a>
+            <a href={slide.waUrl} target="_blank" rel="noopener" class="hs-btn hs-btn-outline">{slide.secondaryButtonText}</a>
           </div>
         </div>
-      );
-    })}
+      </div>
+    ))}
   </div>
 
   <!-- Dot pagination only -->
   <div class="hs-dots" id="hs-dots">
-    {heroPackages.map((_, i) => (
+    {slides.map((_, i) => (
       <button class={`hs-dot ${i === 0 ? 'active' : ''}`} data-dot={i} aria-label={`Go to slide ${i + 1}`}></button>
     ))}
   </div>
