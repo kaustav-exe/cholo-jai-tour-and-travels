@@ -10,6 +10,7 @@ import {
   faqsQuery,
   tourYearsQuery,
   tourMonthsQuery,
+  tourCategoriesQuery,
   destinationsQuery,
 } from '../../sanity/queries';
 import { packages as staticPackages, type TourPackage } from '../../data/packages';
@@ -110,6 +111,46 @@ export interface TourMonthItem {
   packages?: TourPackage[];
 }
 
+export interface TourCategoryItem {
+  id: string;
+  key: string;
+  title: string;
+  subtitle?: string;
+  badge?: string;
+  coverImage?: string;
+}
+
+export const DEFAULT_TOUR_CATEGORIES: TourCategoryItem[] = [
+  {
+    id: 'cat-special-group',
+    key: 'special_group',
+    title: 'Special Group Tour',
+    subtitle: 'Curated seasonal & Puja special departures',
+    badge: 'Popular',
+  },
+  {
+    id: 'cat-couple',
+    key: 'couple',
+    title: 'Couple Tour Package',
+    subtitle: 'Romantic getaways & honeymoon escapes',
+    badge: 'Honeymoon',
+  },
+  {
+    id: 'cat-group',
+    key: 'group',
+    title: 'Group Tour Packages',
+    subtitle: 'Fixed departure family & group tours',
+    badge: 'Best Value',
+  },
+  {
+    id: 'cat-private-group',
+    key: 'private_group',
+    title: 'Private Group Packages',
+    subtitle: 'Customized trips for families & corporates',
+    badge: 'Custom',
+  },
+];
+
 export interface DestinationItem {
   id: string;
   name: string;
@@ -158,6 +199,7 @@ function mapSanityPackage(pkg: any): TourPackage {
     image: pkg.image || '/images/hero_andaman_1783678485939.png',
     shortDescription: pkg.shortDescription || '',
     featured: pkg.featured ?? false,
+    tourCategories: Array.isArray(pkg.tourCategories) ? pkg.tourCategories : [],
     travelYear,
     travelMonth,
     scheduledMonths,
@@ -480,6 +522,30 @@ export class ContentService {
       }
     }
     return [];
+  }
+
+  /**
+   * Fetch active Tour Categories from Sanity (with 4-category default fallback)
+   */
+  static async getTourCategories(): Promise<TourCategoryItem[]> {
+    if (isSanityConfigured && sanityClient) {
+      try {
+        const categories = await sanityClient.fetch(tourCategoriesQuery);
+        if (Array.isArray(categories) && categories.length > 0) {
+          return categories.map((c: any) => ({
+            id: c._id,
+            key: c.key || c._id,
+            title: c.title,
+            subtitle: c.subtitle,
+            badge: c.badge,
+            coverImage: c.coverImage,
+          }));
+        }
+      } catch (err) {
+        console.warn('[ContentService] Sanity fetch failed for tourCategories:', err);
+      }
+    }
+    return DEFAULT_TOUR_CATEGORIES;
   }
 
   /**

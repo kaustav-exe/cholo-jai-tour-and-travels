@@ -1,0 +1,217 @@
+---
+import type { TourCategoryItem } from '../services/content/contentService';
+import type { TourPackage } from '../data/packages';
+import { Users, Heart, Sparkles, Briefcase, ArrowRight } from 'lucide-astro';
+
+export interface Props {
+  categories: TourCategoryItem[];
+  packages: TourPackage[];
+  mode?: 'link' | 'filter';
+}
+
+const { categories, packages, mode = 'link' } = Astro.props;
+
+function getCategoryCount(key: string): number {
+  return packages.filter((p) => (p.tourCategories || []).includes(key)).length;
+}
+---
+
+{categories.length > 0 && (
+  <section class="section categories-section" id="tour-categories">
+    <div class="container">
+      <div class="section-header text-center scroll-anim">
+        <span class="badge badge-primary">Tour Categories</span>
+        <h2>Browse by Travel Style</h2>
+        <p>Choose the perfect package style for your group, family, or romantic getaway</p>
+      </div>
+
+      <div class="categories-grid">
+        {categories.map((cat) => {
+          const count = getCategoryCount(cat.key);
+          const countText = count > 0 ? `${count} ${count === 1 ? 'Package' : 'Packages'}` : 'Explore Tours';
+
+          if (mode === 'filter') {
+            return (
+              <button
+                type="button"
+                class="category-card"
+                data-category-filter={cat.key}
+              >
+                {cat.coverImage ? (
+                  <div class="cat-thumb-wrap">
+                    <img src={cat.coverImage} alt={cat.title} class="cat-thumb" loading="lazy" />
+                  </div>
+                ) : (
+                  <div class="cat-icon-wrap">
+                    {cat.key === 'couple' ? (
+                      <Heart size={28} />
+                    ) : cat.key === 'private_group' ? (
+                      <Briefcase size={28} />
+                    ) : cat.key === 'special_group' ? (
+                      <Sparkles size={28} />
+                    ) : (
+                      <Users size={28} />
+                    )}
+                  </div>
+                )}
+                {cat.badge && <span class="cat-badge">{cat.badge}</span>}
+                <h3 class="cat-title">{cat.title}</h3>
+                {cat.subtitle && <p class="cat-subtitle">{cat.subtitle}</p>}
+                <span class="cat-cta">
+                  <span>{countText}</span>
+                  <ArrowRight size={14} />
+                </span>
+              </button>
+            );
+          }
+
+          return (
+            <a href={`/packages?category=${encodeURIComponent(cat.key)}`} class="category-card">
+              {cat.coverImage ? (
+                <div class="cat-thumb-wrap">
+                  <img src={cat.coverImage} alt={cat.title} class="cat-thumb" loading="lazy" />
+                </div>
+              ) : (
+                <div class="cat-icon-wrap">
+                  {cat.key === 'couple' ? (
+                    <Heart size={28} />
+                  ) : cat.key === 'private_group' ? (
+                    <Briefcase size={28} />
+                  ) : cat.key === 'special_group' ? (
+                    <Sparkles size={28} />
+                  ) : (
+                    <Users size={28} />
+                  )}
+                </div>
+              )}
+              {cat.badge && <span class="cat-badge">{cat.badge}</span>}
+              <h3 class="cat-title">{cat.title}</h3>
+              {cat.subtitle && <p class="cat-subtitle">{cat.subtitle}</p>}
+              <span class="cat-cta">
+                <span>{countText}</span>
+                <ArrowRight size={14} />
+              </span>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+)}
+
+<style>
+  .categories-section {
+    background: #ffffff;
+  }
+
+  .categories-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .category-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 28px 20px 24px;
+    border-radius: 18px;
+    background: #ffffff;
+    border: 2px solid #e2e8f0;
+    box-shadow: var(--shadow-sm);
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    font-family: inherit;
+  }
+
+  .category-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--c-accent);
+    box-shadow: 0 14px 28px rgba(0, 59, 115, 0.12);
+  }
+
+  .category-card.active {
+    border-color: var(--c-accent);
+    background: linear-gradient(180deg, #ffffff 0%, #fff7ed 100%);
+    box-shadow: 0 12px 26px rgba(242, 100, 25, 0.18);
+  }
+
+  .cat-icon-wrap {
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    color: var(--c-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+
+  .cat-thumb-wrap {
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .cat-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .cat-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #fff7ed;
+    color: var(--c-accent);
+    border: 1px solid #fed7aa;
+  }
+
+  .cat-title {
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: var(--c-primary);
+    margin: 0 0 6px 0;
+  }
+
+  .cat-subtitle {
+    font-size: 0.86rem;
+    color: var(--c-text-muted);
+    line-height: 1.45;
+    margin: 0 0 16px 0;
+    flex: 1;
+  }
+
+  .cat-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--c-accent);
+  }
+
+  @media (max-width: 1024px) {
+    .categories-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 560px) {
+    .categories-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

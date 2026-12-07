@@ -44,6 +44,22 @@ export default {
       validation: (Rule: any) => Rule.required(),
     },
     {
+      name: 'tourCategories',
+      title: 'Tour Categories',
+      type: 'array',
+      group: 'overview',
+      of: [{ type: 'string' }],
+      options: {
+        list: [
+          { title: 'Special Group Tour', value: 'special_group' },
+          { title: 'Couple Tour Package', value: 'couple' },
+          { title: 'Group Tour Packages', value: 'group' },
+          { title: 'Private Group Packages', value: 'private_group' },
+        ],
+      },
+      description: 'Select one or more categories for this tour package.',
+    },
+    {
       name: 'destinationRef',
       title: 'Linked Destination (for Destination Search & Filtering)',
       type: 'reference',

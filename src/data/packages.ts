@@ -52,6 +52,7 @@ export interface TourPackage {
   featured?: boolean;
   
   // Dynamic Calendar & Destination Relations
+  tourCategories?: string[];
   travelYear?: number;
   travelMonth?: number; // 1-12
   scheduledMonths?: Array<{

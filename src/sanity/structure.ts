@@ -80,6 +80,13 @@ export const structure: StructureResolver = (S) =>
                   S.documentTypeList('destination')
                     .title('Destinations')
                 ),
+              S.listItem()
+                .title('Tour Categories')
+                .schemaType('tourCategory')
+                .child(
+                  S.documentTypeList('tourCategory')
+                    .title('Tour Categories')
+                ),
             ])
         ),
 

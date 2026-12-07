@@ -14,6 +14,7 @@ export const allPackagesQuery = `*[_type == "tourPackage" && isAvailable != fals
   "slug": coalesce(slug.current, packageId),
   packageId,
   destination,
+  tourCategories,
   "destinationRef": destinationRef-> {
     "id": _id,
     name,
@@ -74,6 +75,7 @@ export const packageByIdQuery = `*[_type == "tourPackage" && (slug.current == $i
   "slug": coalesce(slug.current, packageId),
   packageId,
   destination,
+  tourCategories,
   "destinationRef": destinationRef-> {
     "id": _id,
     name,
@@ -254,6 +256,7 @@ const monthPackagesProjection = `packages[]-> {
   "slug": coalesce(slug.current, packageId),
   packageId,
   destination,
+  tourCategories,
   "destinationRef": destinationRef-> {
     "id": _id,
     name,
@@ -323,4 +326,14 @@ export const destinationsQuery = `*[_type == "destination" && isActive != false]
   topAttractions,
   featured,
   searchKeywords
+}`;
+
+export const tourCategoriesQuery = `*[_type == "tourCategory" && isActive != false] | order(sortOrder asc, title asc) {
+  _id,
+  title,
+  key,
+  subtitle,
+  badge,
+  "coverImage": coverImage.asset->url,
+  sortOrder
 }`;

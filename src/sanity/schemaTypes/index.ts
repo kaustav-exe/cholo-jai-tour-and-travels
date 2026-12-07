@@ -3,6 +3,7 @@ import tourPackage from './tourPackage';
 import destination from './destination';
 import tourYear from './tourYear';
 import tourMonth from './tourMonth';
+import tourCategory from './tourCategory';
 import homepage from './homepage';
 import facebookReel from './facebookReel';
 import testimonial from './testimonial';
@@ -13,6 +14,7 @@ export const schemaTypes = [
   siteSettings,
   tourYear,
   tourMonth,
+  tourCategory,
   tourPackage,
   destination,
   homepage,

@@ -5,17 +5,19 @@ import PackageCard from '../components/PackageCard.astro';
 import FacebookReels from '../components/FacebookReels.astro';
 import TourCalendarExplorer from '../components/TourCalendarExplorer.astro';
 import DestinationSearchExplorer from '../components/DestinationSearchExplorer.astro';
+import TourCategoriesSection from '../components/TourCategoriesSection.astro';
 import { ContentService } from '../services/content/contentService';
 import { buildTourCalendar } from '../utils/tourCalendar';
 import { getPackagePriceForMonth, getCurrentMonthName, getWhatsAppBookingUrl } from '../utils/pricing';
 import { Shield, Award, Map, Users, ArrowRight, Calendar, Sparkles } from 'lucide-astro';
 
-const [allPackages, siteSettings, tourYears, tourMonths, destinations, homepageData, testimonials, faqs] = await Promise.all([
+const [allPackages, siteSettings, tourYears, tourMonths, destinations, tourCategories, homepageData, testimonials, faqs] = await Promise.all([
   ContentService.getAllPackages(),
   ContentService.getSiteSettings(),
   ContentService.getTourYears(),
   ContentService.getTourMonths(),
   ContentService.getDestinations(),
+  ContentService.getTourCategories(),
   ContentService.getHomepage(),
   ContentService.getTestimonials(),
   ContentService.getFaqs(),
@@ -248,6 +250,9 @@ const schemaData = {
 
   <!-- Browse by Year & Month -->
   <TourCalendarExplorer calendar={tourCalendar} />
+
+  <!-- Tour Categories (Above Featured Tours) -->
+  <TourCategoriesSection categories={tourCategories} packages={allPackages} mode="link" />
 
   <!-- Featured Tours — Top 4 Upcoming Departures -->
   <section class="section bg-light" id="featured-tours">

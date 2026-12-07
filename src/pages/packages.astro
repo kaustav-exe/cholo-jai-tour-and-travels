@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PackageCard from '../components/PackageCard.astro';
 import TourCalendarExplorer from '../components/TourCalendarExplorer.astro';
+import TourCategoriesSection from '../components/TourCategoriesSection.astro';
 import { ContentService } from '../services/content/contentService';
 import {
   buildTourCalendar,
@@ -11,13 +12,14 @@ import {
   isPastTour,
   getMonthNameFromNumber,
 } from '../utils/tourCalendar';
-import { Search, Filter, Calendar } from 'lucide-astro';
+import { Search, Filter, Calendar, Tag } from 'lucide-astro';
 
-const [rawPackages, destinations, tourYears, tourMonths] = await Promise.all([
+const [rawPackages, destinations, tourYears, tourMonths, tourCategories] = await Promise.all([
   ContentService.getAllPackages(),
   ContentService.getDestinations(),
   ContentService.getTourYears(),
   ContentService.getTourMonths(),
+  ContentService.getTourCategories(),
 ]);
 
 const tourCalendar = buildTourCalendar(tourYears, tourMonths, rawPackages);
@@ -40,6 +42,9 @@ const availableYears = Array.from(
   <!-- Browse by Year & Month -->
   <TourCalendarExplorer calendar={tourCalendar} />
 
+  <!-- Tour Categories (Filterable) -->
+  <TourCategoriesSection categories={tourCategories} packages={packages} mode="filter" />
+
   <section class="section">
     <div class="container">
       
@@ -51,6 +56,15 @@ const availableYears = Array.from(
         </div>
         
         <div class="filter-actions">
+          <div class="filter-dropdown">
+            <Tag size={18} class="icon" />
+            <select id="pkg-cat-select" class="select-input">
+              <option value="">All Categories</option>
+              {tourCategories.map((cat) => (
+                <option value={cat.key}>{cat.title}</option>
+              ))}
+            </select>
+          </div>
           <div class="filter-dropdown">
             <Filter size={18} class="icon" />
             <select id="pkg-dest-select" class="select-input">
@@ -81,6 +95,7 @@ const availableYears = Array.from(
             data-destination={pkg.destination.toLowerCase()}
             data-title={pkg.title.toLowerCase()}
             data-search={getPackageSearchText(pkg)}
+            data-categories={(pkg.tourCategories || []).join(',')}
             data-year={pkg.travelYear ? String(pkg.travelYear) : ''}
             data-month={pkg.travelMonth ? getMonthNameFromNumber(pkg.travelMonth).toLowerCase() : ''}
           >
@@ -95,37 +110,60 @@ const availableYears = Array.from(
   <script>
     function initFilter() {
       const searchInput = document.getElementById('pkg-search-input') as HTMLInputElement | null;
+      const catSelect = document.getElementById('pkg-cat-select') as HTMLSelectElement | null;
       const destSelect = document.getElementById('pkg-dest-select') as HTMLSelectElement | null;
       const yearSelect = document.getElementById('pkg-year-select') as HTMLSelectElement | null;
+      const catCards = document.querySelectorAll<HTMLButtonElement>('[data-category-filter]');
       const cardWrappers = document.querySelectorAll<HTMLElement>('.pkg-card-wrapper');
 
       const params = new URLSearchParams(window.location.search);
       const initialDest = params.get('destination');
       const initialYear = params.get('year');
+      const initialCat = params.get('category');
       if (initialDest && searchInput) searchInput.value = initialDest;
       if (initialYear && yearSelect) yearSelect.value = initialYear;
+      if (initialCat && catSelect) catSelect.value = initialCat;
 
       function filterCards() {
         const query = (searchInput?.value || '').toLowerCase().trim();
+        const cat = (catSelect?.value || '').trim();
         const dest = (destSelect?.value || '').toLowerCase();
         const yr = (yearSelect?.value || '').trim();
+
+        catCards.forEach((btn) => {
+          btn.classList.toggle('active', Boolean(cat) && btn.dataset.categoryFilter === cat);
+        });
 
         cardWrappers.forEach(wrap => {
           const searchText = wrap.dataset.search || `${wrap.dataset.title || ''} ${wrap.dataset.destination || ''}`;
           const destination = wrap.dataset.destination || '';
           const title = wrap.dataset.title || '';
           const cardYear = wrap.dataset.year || '';
+          const cardCats = (wrap.dataset.categories || '').split(',').filter(Boolean);
 
           const terms = query ? query.split(/\s+/).filter(Boolean) : [];
           const matchesQuery = terms.length === 0 || terms.every(t => searchText.includes(t));
+          const matchesCat = !cat || cardCats.includes(cat);
           const matchesDest = !dest || destination.includes(dest) || title.includes(dest) || searchText.includes(dest);
           const matchesYear = !yr || cardYear === yr;
 
-          wrap.style.display = matchesQuery && matchesDest && matchesYear ? 'block' : 'none';
+          wrap.style.display = matchesQuery && matchesCat && matchesDest && matchesYear ? 'block' : 'none';
         });
       }
 
+      catCards.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.categoryFilter || '';
+          if (catSelect) {
+            catSelect.value = catSelect.value === key ? '' : key;
+          }
+          filterCards();
+          document.getElementById('packages-grid')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      });
+
       searchInput?.addEventListener('input', filterCards);
+      catSelect?.addEventListener('change', filterCards);
       destSelect?.addEventListener('change', filterCards);
       yearSelect?.addEventListener('change', filterCards);
       filterCards();
